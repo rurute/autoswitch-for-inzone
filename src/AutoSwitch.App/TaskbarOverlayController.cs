@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Drawing;
 using AutoSwitch.Core;
 
@@ -22,8 +23,6 @@ internal interface IOverlaySurface
 /// </summary>
 internal sealed class TaskbarOverlayController : IDisposable
 {
-    private const string UnexpectedErrorPrefix = "タスクバーの残量表示で予期しない例外が発生しました: ";
-
     private readonly ITaskbarProbe _probe;
     private readonly IOverlaySurface _surface;
     private readonly IAppLogger _logger;
@@ -263,7 +262,7 @@ internal sealed class TaskbarOverlayController : IDisposable
     {
         try
         {
-            var message = UnexpectedErrorPrefix + ex.Message;
+            var message = string.Format(CultureInfo.CurrentCulture, Strings.TaskbarOverlayController_UnexpectedError, ex.Message);
             bool write;
             lock (_errorGate)
             {

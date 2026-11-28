@@ -25,7 +25,7 @@ internal sealed class CoreAudioSession : IAudioSession
     {
         DeviceFlow.Playback => AudioFlow.Render,
         DeviceFlow.Capture => AudioFlow.Capture,
-        _ => throw new ArgumentOutOfRangeException(nameof(flow), flow, "未知の DeviceFlow です。"),
+        _ => throw new ArgumentOutOfRangeException(nameof(flow), flow, "Unknown DeviceFlow."),
     };
 
     private static AudioDevice ToDevice(AudioEndpoint endpoint) => new(endpoint.Id, endpoint.Name);

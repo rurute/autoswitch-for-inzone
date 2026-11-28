@@ -1,3 +1,4 @@
+using System.Globalization;
 using AutoSwitch.Core;
 
 namespace AutoSwitch.App;
@@ -66,7 +67,7 @@ internal sealed class MonitorRunner : IDisposable
         }
         catch (Exception ex)
         {
-            _logger.Write(LogLevel.Error, $"起動時同期で予期しない例外が発生しました: {ex.Message}");
+            _logger.Write(LogLevel.Error, string.Format(CultureInfo.CurrentCulture, Strings.MonitorRunner_StartupSyncFailed, ex.Message));
         }
 
         try
@@ -75,7 +76,7 @@ internal sealed class MonitorRunner : IDisposable
         }
         catch (Exception ex)
         {
-            _logger.Write(LogLevel.Error, $"監視ループが異常終了しました: {ex.Message}");
+            _logger.Write(LogLevel.Error, string.Format(CultureInfo.CurrentCulture, Strings.MonitorRunner_LoopFailed, ex.Message));
         }
     }
 
@@ -109,7 +110,7 @@ internal sealed class MonitorRunner : IDisposable
         // 取り消しが効くのは待機だけで、Tick や音声操作の実行中は止められない。
         // ここに来るのは実行中の呼び出しが返っていない場合だけなので、もう一度だけ猶予を取る。
         // 音声操作は COM の呼び出しが返れば AudioSwitcher の using が働く
-        BoundedLog.Write(_logger, LogLevel.Warn, "監視スレッドが5秒で終了しませんでした。実行中の処理が返るのを待ちます。");
+        BoundedLog.Write(_logger, LogLevel.Warn, Strings.MonitorRunner_ThreadSlowStop);
 
         if (_thread.Join(ExtendedStopTimeout))
         {
@@ -123,7 +124,7 @@ internal sealed class MonitorRunner : IDisposable
         // 終了操作を無制限にハングさせないため待たずに進むが、成功としては報告しない
         // （StoppedCleanly を false のままにし、Program が終了コード1で終わる）。
         // まだ token と待機を触っている可能性があるので CancellationTokenSource と待機は破棄しない
-        BoundedLog.Write(_logger, LogLevel.Error, "監視スレッドが30秒以内に終了しませんでした。監視の停止と音声操作の解放を確認できません。");
+        BoundedLog.Write(_logger, LogLevel.Error, Strings.MonitorRunner_ThreadNotStopped);
     }
 
     // ドングルの破棄（読み取りの停止を最大 2 秒待つ）は、ログの書き込みなどで止まると、その間ずっと待つ。
@@ -145,7 +146,7 @@ internal sealed class MonitorRunner : IDisposable
 
         if (!stopped)
         {
-            BoundedLog.Write(_logger, LogLevel.Warn, "INZONE Buds のドングルを 2 秒で閉じられませんでした。待たずに終了処理を進めます。");
+            BoundedLog.Write(_logger, LogLevel.Warn, Strings.MonitorRunner_DongleCloseTimeout);
         }
 
         return stopped;

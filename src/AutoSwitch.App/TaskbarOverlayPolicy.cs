@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Drawing;
 using AutoSwitch.Core;
 
@@ -27,8 +28,6 @@ internal sealed class TaskbarOverlayPolicy(IAppLogger logger)
 {
     private const int MarginAt96 = 4;
     private const int GapAt96 = 8;
-    private const string NoSpaceMessage = "アプリのアイコンと重なるため";
-    private const string UnknownErrorMessage = "タスクバーの位置が分かりません";
 
     private bool _warned;
 
@@ -47,7 +46,7 @@ internal sealed class TaskbarOverlayPolicy(IAppLogger logger)
         var snapshot = probe?.Snapshot;
         if (snapshot is null)
         {
-            var error = string.IsNullOrEmpty(probe?.Error) ? UnknownErrorMessage : probe.Error;
+            var error = string.IsNullOrEmpty(probe?.Error) ? Strings.TaskbarOverlayPolicy_UnknownPosition : probe.Error;
             WarnOnce(error);
             return Hide(OverlayHideReason.TaskbarUnavailable);
         }
@@ -69,14 +68,14 @@ internal sealed class TaskbarOverlayPolicy(IAppLogger logger)
         var y = taskbar.Top + (taskbar.Height - overlaySize.Height) / 2;
         if (x < snapshot.AppsRight + gap)
         {
-            WarnOnce(NoSpaceMessage);
+            WarnOnce(Strings.TaskbarOverlayPolicy_NoSpace);
             return Hide(OverlayHideReason.NoSpace);
         }
 
         if (_warned)
         {
             _warned = false;
-            logger.Write(LogLevel.Info, "タスクバーに残量を出せるようになりました。");
+            logger.Write(LogLevel.Info, Strings.TaskbarOverlayPolicy_Recovered);
         }
 
         return new OverlayDecision(new Rectangle(x, y, overlaySize.Width, overlaySize.Height), OverlayHideReason.None);
@@ -90,7 +89,7 @@ internal sealed class TaskbarOverlayPolicy(IAppLogger logger)
         }
 
         _warned = true;
-        logger.Write(LogLevel.Warn, $"タスクバーに残量を出せません: {reason}");
+        logger.Write(LogLevel.Warn, string.Format(CultureInfo.CurrentCulture, Strings.TaskbarOverlayPolicy_Unavailable, reason));
     }
 
     private static OverlayDecision Hide(OverlayHideReason reason) => new(null, reason);

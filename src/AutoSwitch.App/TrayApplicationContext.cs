@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Windows.Forms;
@@ -19,8 +20,6 @@ internal sealed class TrayApplicationContext : ApplicationContext
     private readonly AutoSwitchEngine _engine;
     private MonitorRunner? _runner;
     private readonly IAppLogger _logger;
-
-    private const string AutoStartMenuText = "Windows ログオン時の自動起動(&A)";
 
     private readonly AutoStartRegistration _autoStart;
     // コンストラクタの try の中で作る。作る前に失敗した経路では null のままになる
@@ -54,12 +53,12 @@ internal sealed class TrayApplicationContext : ApplicationContext
             // UI スレッドでウィンドウハンドルを作る。BeginInvoke の行き先になる
             _ = _marshaller.Handle;
 
-            _menu.Items.Add("設定(&S)...", null, (_, _) => OpenSettings());
-            _menu.Items.Add("設定ファイルを開く(&C)", null, (_, _) => Open(AppPaths.ConfigPath, "設定ファイル"));
-            _menu.Items.Add("ログフォルダを開く(&L)", null, (_, _) => Open(AppPaths.LogFolder, "ログフォルダ"));
+            _menu.Items.Add(Strings.Tray_MenuSettings, null, (_, _) => OpenSettings());
+            _menu.Items.Add(Strings.Tray_MenuOpenConfig, null, (_, _) => Open(AppPaths.ConfigPath, Strings.Tray_ItemConfigFile));
+            _menu.Items.Add(Strings.Tray_MenuOpenLogs, null, (_, _) => Open(AppPaths.LogFolder, Strings.Tray_ItemLogFolder));
 
             // ToolStripMenuItem はこの時点では OS の資源を作らないので、途中で失敗しても取り残しは生じない
-            _autoStartItem = new ToolStripMenuItem(AutoStartMenuText, null, (_, _) => ToggleAutoStart())
+            _autoStartItem = new ToolStripMenuItem(Strings.Tray_MenuAutoStart, null, (_, _) => ToggleAutoStart())
             {
                 CheckOnClick = false,
             };
@@ -68,7 +67,7 @@ internal sealed class TrayApplicationContext : ApplicationContext
             _menu.Items.Add(new ToolStripSeparator());
             // 不具合の報告でどの版かを伝えられるように、番号だけを押せない項目で出す（コミットの印はログにだけ出す）
             _menu.Items.Add(new ToolStripMenuItem($"AutoSwitch for INZONE {AppVersion.ForDisplay(AppVersion.Current)}") { Enabled = false });
-            _menu.Items.Add("終了(&X)", null, (_, _) => ExitApplication());
+            _menu.Items.Add(Strings.Tray_MenuExit, null, (_, _) => ExitApplication());
 
             // レジストリは regedit など外からも変えられるので、開くたびに読み直す
             _menu.Opening += OnMenuOpening;
@@ -101,9 +100,9 @@ internal sealed class TrayApplicationContext : ApplicationContext
 
     internal static string TooltipFor(HeadsetState state) => state switch
     {
-        HeadsetState.Connected => "AutoSwitch for INZONE: 接続中",
-        HeadsetState.Disconnected => "AutoSwitch for INZONE: 未接続",
-        _ => "AutoSwitch for INZONE: 不明",
+        HeadsetState.Connected => Strings.Tray_TooltipConnected,
+        HeadsetState.Disconnected => Strings.Tray_TooltipDisconnected,
+        _ => Strings.Tray_TooltipUnknown,
     };
 
     private void OnStateChanged(object? sender, HeadsetState state)
@@ -120,7 +119,7 @@ internal sealed class TrayApplicationContext : ApplicationContext
         catch (Exception ex)
         {
             // 表示の更新に失敗しても監視は続ける
-            _logger.Write(LogLevel.Warn, $"トレイの状態表示を更新できません: {ex.Message}");
+            _logger.Write(LogLevel.Warn, string.Format(CultureInfo.CurrentCulture, Strings.Tray_StatusUpdateFailed, ex.Message));
         }
     }
 
@@ -147,13 +146,13 @@ internal sealed class TrayApplicationContext : ApplicationContext
                 }
                 catch (Exception ex)
                 {
-                    _logger.Write(LogLevel.Warn, $"タスクバーの残量表示を更新できません: {ex.Message}");
+                    _logger.Write(LogLevel.Warn, string.Format(CultureInfo.CurrentCulture, Strings.Tray_OverlayUpdateFailed, ex.Message));
                 }
             });
         }
         catch (Exception ex)
         {
-            _logger.Write(LogLevel.Warn, $"タスクバーの残量表示を更新できません: {ex.Message}");
+            _logger.Write(LogLevel.Warn, string.Format(CultureInfo.CurrentCulture, Strings.Tray_OverlayUpdateFailed, ex.Message));
         }
     }
 
@@ -185,15 +184,15 @@ internal sealed class TrayApplicationContext : ApplicationContext
         {
             _autoStartItem.Checked = _autoStart.IsEnabled();
             _autoStartItem.Enabled = true;
-            _autoStartItem.Text = AutoStartMenuText;
+            _autoStartItem.Text = Strings.Tray_MenuAutoStart;
         }
         catch (Exception ex)
         {
             // Checked は触らない。OFF にしようとして失敗し、読み取りも失敗した場合に、
             // 要求どおり OFF になったかのような表示を残さないため
             _autoStartItem.Enabled = false;
-            _autoStartItem.Text = $"{AutoStartMenuText}（状態を読み取れません）";
-            _logger.Write(LogLevel.Warn, $"自動起動の登録状態を読み取れません: {ex.Message}");
+            _autoStartItem.Text = string.Format(CultureInfo.CurrentCulture, Strings.Tray_MenuAutoStartUnreadable, Strings.Tray_MenuAutoStart);
+            _logger.Write(LogLevel.Warn, string.Format(CultureInfo.CurrentCulture, Strings.Tray_AutoStartStateUnreadable, ex.Message));
         }
     }
 
@@ -214,17 +213,17 @@ internal sealed class TrayApplicationContext : ApplicationContext
             if (enable)
             {
                 _autoStart.Enable();
-                _logger.Write(LogLevel.Info, "自動起動を有効にしました。");
+                _logger.Write(LogLevel.Info, Strings.Tray_AutoStartEnabled);
             }
             else
             {
                 _autoStart.Disable();
-                _logger.Write(LogLevel.Info, "自動起動を無効にしました。");
+                _logger.Write(LogLevel.Info, Strings.Tray_AutoStartDisabled);
             }
         }
         catch (Exception ex)
         {
-            _logger.Write(LogLevel.Error, $"自動起動を{(enable ? "有効" : "無効")}にできません: {ex.Message}");
+            _logger.Write(LogLevel.Error, string.Format(CultureInfo.CurrentCulture, enable ? Strings.Tray_AutoStartEnableFailed : Strings.Tray_AutoStartDisableFailed, ex.Message));
         }
         finally
         {
@@ -285,9 +284,9 @@ internal sealed class TrayApplicationContext : ApplicationContext
             catch (Exception)
             {
             }
-            _logger.Write(LogLevel.Error, $"設定画面を開けません: {ex.Message}");
+            _logger.Write(LogLevel.Error, string.Format(CultureInfo.CurrentCulture, Strings.Tray_OpenSettingsFailedLog, ex.Message));
             MessageBox.Show(
-                $"設定画面を開けません。{Environment.NewLine}{Environment.NewLine}{ex.Message}",
+                $"{Strings.Tray_OpenSettingsFailedMessage}{Environment.NewLine}{Environment.NewLine}{ex.Message}",
                 "AutoSwitch for INZONE",
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Warning);
@@ -303,9 +302,9 @@ internal sealed class TrayApplicationContext : ApplicationContext
         var result = SettingsFileEditor.Save(AppPaths.ConfigPath, values);
         if (!result.Succeeded)
         {
-            var error = result.Error ?? "詳細不明";
+            var error = result.Error ?? Strings.Tray_UnknownDetail;
             // ログにはユーザー名を含むパスを残さない。画面に返す理由はパスのまま（Open と同じ扱い）
-            _logger.Write(LogLevel.Warn, $"設定を保存できません: {AppPaths.ForLog(error)}");
+            _logger.Write(LogLevel.Warn, string.Format(CultureInfo.CurrentCulture, Strings.Tray_SaveFailedLog, AppPaths.ForLog(error)));
             return error;
         }
 
@@ -325,9 +324,9 @@ internal sealed class TrayApplicationContext : ApplicationContext
         }
         catch (Exception ex)
         {
-            _logger.Write(LogLevel.Warn, $"{itemName}を開けません: {AppPaths.ForLog(ex.Message)}");
+            _logger.Write(LogLevel.Warn, string.Format(CultureInfo.CurrentCulture, Strings.Tray_OpenItemFailedLog, itemName, AppPaths.ForLog(ex.Message)));
             MessageBox.Show(
-                $"開けません。{Environment.NewLine}{Environment.NewLine}{path}{Environment.NewLine}{Environment.NewLine}{ex.Message}",
+                $"{Strings.Tray_OpenFailedMessage}{Environment.NewLine}{Environment.NewLine}{path}{Environment.NewLine}{Environment.NewLine}{ex.Message}",
                 "AutoSwitch for INZONE",
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Warning);

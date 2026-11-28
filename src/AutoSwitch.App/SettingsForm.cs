@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Windows.Forms;
 using AutoSwitch.Core;
 
@@ -16,9 +17,9 @@ internal sealed class SettingsForm : Form
     private readonly ComboBox _budsCapture = NewCombo();
     private readonly ComboBox _speakerPlayback = NewCombo();
     private readonly ComboBox _speakerCapture = NewCombo();
-    private readonly CheckBox _switchOnConnect = new() { Text = "接続したら切り替える(&C)", AutoSize = true };
-    private readonly CheckBox _switchOnDisconnect = new() { Text = "切断したら切り替える(&D)", AutoSize = true };
-    private readonly CheckBox _showTaskbarBattery = new() { Text = "タスクバーに残量を表示する(&T)", AutoSize = true };
+    private readonly CheckBox _switchOnConnect = new() { Text = Strings.SettingsForm_SwitchOnConnect, AutoSize = true };
+    private readonly CheckBox _switchOnDisconnect = new() { Text = Strings.SettingsForm_SwitchOnDisconnect, AutoSize = true };
+    private readonly CheckBox _showTaskbarBattery = new() { Text = Strings.SettingsForm_ShowTaskbarBattery, AutoSize = true };
     private readonly Func<SwitchSettings, string?> _save;
 
     /// <param name="fileProblem">null でなければ上部に出し、保存を押せなくする</param>
@@ -29,7 +30,7 @@ internal sealed class SettingsForm : Form
         ArgumentNullException.ThrowIfNull(save);
         _save = save;
 
-        Text = "AutoSwitch for INZONE の設定";
+        Text = Strings.SettingsForm_Title;
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
         MinimizeBox = false;
@@ -59,7 +60,7 @@ internal sealed class SettingsForm : Form
         var notices = model.Notices.ToList();
         if (fileProblem is not null)
         {
-            notices.Insert(0, $"{fileProblem}（保存できません。config.json を直してから開き直してください）");
+            notices.Insert(0, string.Format(CultureInfo.CurrentCulture, Strings.SettingsForm_FileProblemNotice, fileProblem));
         }
         foreach (var notice in notices)
         {
@@ -73,12 +74,12 @@ internal sealed class SettingsForm : Form
             });
         }
 
-        layout.Controls.Add(Group("Buds を接続したとき", _switchOnConnect, ("再生デバイス(&P)", _budsPlayback), ("録音デバイス(&R)", _budsCapture)));
-        layout.Controls.Add(Group("Buds を切断したとき", _switchOnDisconnect, ("再生デバイス(&Y)", _speakerPlayback), ("録音デバイス(&M)", _speakerCapture)));
+        layout.Controls.Add(Group(Strings.SettingsForm_GroupConnect, _switchOnConnect, (Strings.SettingsForm_ConnectPlayback, _budsPlayback), (Strings.SettingsForm_ConnectCapture, _budsCapture)));
+        layout.Controls.Add(Group(Strings.SettingsForm_GroupDisconnect, _switchOnDisconnect, (Strings.SettingsForm_DisconnectPlayback, _speakerPlayback), (Strings.SettingsForm_DisconnectCapture, _speakerCapture)));
         layout.Controls.Add(_showTaskbarBattery);
 
-        var saveButton = new Button { Text = "保存(&S)", AutoSize = true, Enabled = fileProblem is null };
-        var cancelButton = new Button { Text = "キャンセル", AutoSize = true };
+        var saveButton = new Button { Text = Strings.SettingsForm_Save, AutoSize = true, Enabled = fileProblem is null };
+        var cancelButton = new Button { Text = Strings.SettingsForm_Cancel, AutoSize = true };
         saveButton.Click += (_, _) => Save();
         cancelButton.Click += (_, _) => Close();
         var buttons = new FlowLayoutPanel
@@ -149,7 +150,7 @@ internal sealed class SettingsForm : Form
             _showTaskbarBattery.Checked);
         if (settings is null)
         {
-            MessageBox.Show(this, "接続時と切断時の再生デバイスを選んでください。", Caption, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            MessageBox.Show(this, Strings.SettingsForm_PlaybackRequired, Caption, MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return;
         }
 
@@ -158,7 +159,7 @@ internal sealed class SettingsForm : Form
         {
             MessageBox.Show(
                 this,
-                $"設定を保存できません。{Environment.NewLine}{Environment.NewLine}{error}",
+                $"{Strings.SettingsForm_SaveFailedMessage}{Environment.NewLine}{Environment.NewLine}{error}",
                 Caption,
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Warning);

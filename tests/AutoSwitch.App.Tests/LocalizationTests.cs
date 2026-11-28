@@ -1,3 +1,4 @@
+using AutoSwitch.Core;
 using System.Collections;
 using System.Globalization;
 using System.Resources;
@@ -57,4 +58,25 @@ public class LocalizationTests
     [Fact]
     public void AppResourcesAreAligned()
         => AssertResourcesAligned(new ResourceManager("AutoSwitch.App.Strings", typeof(AutoSwitch.App.AppVersion).Assembly), "ja");
+
+    [Theory]
+    [InlineData("en-US")]
+    [InlineData("fr-FR")]
+    public void TooltipIsEnglishUnderNonJapaneseCultures(string culture)
+    {
+        using var _ = new CultureScope(culture);
+        Assert.Equal("AutoSwitch for INZONE: Connected", TrayApplicationContext.TooltipFor(HeadsetState.Connected));
+        Assert.Equal("AutoSwitch for INZONE: Disconnected", TrayApplicationContext.TooltipFor(HeadsetState.Disconnected));
+        Assert.Equal("AutoSwitch for INZONE: Unknown", TrayApplicationContext.TooltipFor(HeadsetState.Unknown));
+    }
+
+    [Theory]
+    [InlineData("ja-JP")]
+    [InlineData("en-US")]
+    public void TooltipFitsNotifyIconLimit(string culture)
+    {
+        using var _ = new CultureScope(culture);
+        foreach (var state in Enum.GetValues<HeadsetState>())
+            Assert.True(TrayApplicationContext.TooltipFor(state).Length <= 63);
+    }
 }

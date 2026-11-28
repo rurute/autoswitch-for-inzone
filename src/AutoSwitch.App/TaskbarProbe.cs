@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Drawing;
 using Microsoft.Win32;
 using Automation = System.Windows.Automation;
@@ -40,7 +41,7 @@ internal sealed class Win32TaskbarProbe : ITaskbarProbe
         }
         catch (Exception ex)
         {
-            return Fail($"タスクバーを測れませんでした（{ex.GetType().Name}: {ex.Message}）");
+            return Fail(string.Format(CultureInfo.CurrentCulture, Strings.TaskbarProbe_MeasureFailed, ex.GetType().Name, ex.Message));
         }
     }
 
@@ -74,36 +75,36 @@ internal sealed class Win32TaskbarProbe : ITaskbarProbe
         var taskbar = NativeMethods.FindWindow(TaskbarClass, null);
         if (taskbar == IntPtr.Zero)
         {
-            return Fail($"{TaskbarClass} が見つかりません");
+            return Fail(string.Format(CultureInfo.CurrentCulture, Strings.TaskbarProbe_NotFound, TaskbarClass));
         }
 
         if (!NativeMethods.GetWindowRect(taskbar, out var taskbarRect))
         {
-            return Fail($"{TaskbarClass} の位置を取れません");
+            return Fail(string.Format(CultureInfo.CurrentCulture, Strings.TaskbarProbe_PositionUnavailable, TaskbarClass));
         }
 
         var monitor = NativeMethods.MonitorFromWindow(taskbar, NativeMethods.MONITOR_DEFAULTTOPRIMARY);
         var monitorInfo = new NativeMethods.MONITORINFO { cbSize = System.Runtime.InteropServices.Marshal.SizeOf<NativeMethods.MONITORINFO>() };
         if (monitor == IntPtr.Zero || !NativeMethods.GetMonitorInfo(monitor, ref monitorInfo))
         {
-            return Fail("タスクバーのモニターの位置を取れません");
+            return Fail(Strings.TaskbarProbe_MonitorPositionUnavailable);
         }
 
         var tray = NativeMethods.FindWindowEx(taskbar, IntPtr.Zero, TrayClass, null);
         if (tray == IntPtr.Zero)
         {
-            return Fail($"{TrayClass} が見つかりません");
+            return Fail(string.Format(CultureInfo.CurrentCulture, Strings.TaskbarProbe_NotFound, TrayClass));
         }
 
         if (!NativeMethods.GetWindowRect(tray, out var trayRect))
         {
-            return Fail($"{TrayClass} の位置を取れません");
+            return Fail(string.Format(CultureInfo.CurrentCulture, Strings.TaskbarProbe_PositionUnavailable, TrayClass));
         }
 
         var appsRight = FindAppsRight(taskbar);
         if (appsRight is null)
         {
-            return Fail("タスクバーのボタンが見つかりません");
+            return Fail(Strings.TaskbarProbe_ButtonsNotFound);
         }
 
         var snapshot = new TaskbarSnapshot(ToRectangle(taskbarRect), ToRectangle(monitorInfo.rcMonitor), trayRect.Left, appsRight.Value);
@@ -183,7 +184,7 @@ internal sealed class Win32TaskbarProbe : ITaskbarProbe
         var previous = NativeMethods.SetThreadDpiAwarenessContext(NativeMethods.DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
         if (previous == IntPtr.Zero)
         {
-            throw new InvalidOperationException("DPI の扱いを切り替えられません");
+            throw new InvalidOperationException(Strings.TaskbarProbe_DpiSwitchFailed);
         }
 
         T result;
@@ -199,7 +200,7 @@ internal sealed class Win32TaskbarProbe : ITaskbarProbe
 
         if (!restored)
         {
-            throw new InvalidOperationException("DPI の扱いを元へ戻せません");
+            throw new InvalidOperationException(Strings.TaskbarProbe_DpiRestoreFailed);
         }
 
         return result;
