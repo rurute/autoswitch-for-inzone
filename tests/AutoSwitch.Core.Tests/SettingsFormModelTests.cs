@@ -136,12 +136,55 @@ public sealed class SettingsFormModelTests
     }
 
     [Fact]
-    public void Create_EmptyPlaybackConfigured_SelectsNothing()
+    public void Create_EmptyPlaybackConfigured_WithoutCandidates_SelectsNothing()
     {
-        var model = SettingsFormModel.Create(Current with { BudsDevice = "" }, Playback, Capture);
+        var playback = DeviceNameList.Available(["スピーカー (Realtek(R) Audio)", "HDMI"]);
+        var model = SettingsFormModel.Create(Current with { BudsDevice = "" }, playback, Capture);
 
         Assert.Equal(-1, model.BudsPlayback.SelectedIndex);
-        Assert.Equal(3, model.BudsPlayback.Choices.Count);
+        Assert.Equal(2, model.BudsPlayback.Choices.Count);
+    }
+
+    [Fact]
+    public void EmptyPlaybackSettingsSelectSuggestions()
+    {
+        var playback = DeviceNameList.Available(["スピーカー (Realtek(R) Audio)", "スピーカー (INZONE Buds - Game)"]);
+        var empty = Current with { BudsDevice = "", SpeakerDevice = "", BudsInputDevice = "", SpeakerInputDevice = "" };
+        var model = SettingsFormModel.Create(empty, playback, Capture, "スピーカー (Realtek(R) Audio)");
+
+        Assert.Equal(Device("スピーカー (INZONE Buds - Game)").Value, Selected(model.BudsPlayback).Value);
+        Assert.Equal(Device("スピーカー (Realtek(R) Audio)").Value, Selected(model.SpeakerPlayback).Value);
+        Assert.Equal(DeviceChoiceKind.NotSet, Selected(model.BudsCapture).Kind);
+        Assert.Equal(DeviceChoiceKind.NotSet, Selected(model.SpeakerCapture).Kind);
+    }
+
+    [Fact]
+    public void ConfiguredPlaybackIgnoresSuggestions()
+    {
+        var playback = DeviceNameList.Available(["スピーカー (Realtek(R) Audio)", "スピーカー (INZONE Buds - Game)"]);
+        var configured = Current with { BudsDevice = "Old Buds", SpeakerDevice = "Old Speaker" };
+        var model = SettingsFormModel.Create(configured, playback, Capture, "スピーカー (Realtek(R) Audio)");
+
+        Assert.Equal(DeviceChoiceKind.NotConnected, Selected(model.BudsPlayback).Kind);
+        Assert.Equal(DeviceChoiceKind.NotConnected, Selected(model.SpeakerPlayback).Kind);
+    }
+
+    [Fact]
+    public void EmptySpeakerWithBudsDefaultLeavesSpeakerUnselected()
+    {
+        var playback = DeviceNameList.Available(["スピーカー (Realtek(R) Audio)", "スピーカー (INZONE Buds - Game)"]);
+        var model = SettingsFormModel.Create(Current with { BudsDevice = "", SpeakerDevice = "" }, playback, Capture, "スピーカー (INZONE Buds - Game)");
+
+        Assert.Equal(-1, model.SpeakerPlayback.SelectedIndex);
+    }
+
+    [Fact]
+    public void SuggestionNotInListIsNotSelected()
+    {
+        var playback = DeviceNameList.Available(["スピーカー (Realtek(R) Audio)"]);
+        var model = SettingsFormModel.Create(Current with { SpeakerDevice = "" }, playback, Capture, "Missing");
+
+        Assert.Equal(-1, model.SpeakerPlayback.SelectedIndex);
     }
 
     [Fact]

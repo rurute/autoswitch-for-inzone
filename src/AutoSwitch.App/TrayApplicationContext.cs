@@ -257,8 +257,8 @@ internal sealed class TrayApplicationContext : ApplicationContext
             }
 
             var source = SettingsFileEditor.Open(AppPaths.ConfigPath);
-            var (playback, capture) = DeviceListProvider.Load();
-            var model = SettingsFormModel.Create(source.Values, playback, capture);
+            var (playback, capture, defaultPlayback) = DeviceListProvider.Load();
+            var model = SettingsFormModel.Create(source.Values, playback, capture, defaultPlayback);
             form = new SettingsForm(model, source.Problem, SaveSettings);
             var created = form;
             // 表示中のフォームは閉じると破棄される。後から開いた画面の参照を消さないよう、自分のときだけ null に戻す
