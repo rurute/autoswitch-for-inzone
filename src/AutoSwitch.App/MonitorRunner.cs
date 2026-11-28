@@ -52,6 +52,16 @@ internal sealed class MonitorRunner : IDisposable
 
     public void Start() => _thread.Start();
 
+    /// <summary>
+    /// 合わせ直しを頼み、監視の待ちを起こす。どのスレッドからでも呼べる。
+    /// 待ちを起こすので、ポーリング間隔を待たずに合わせ直す
+    /// </summary>
+    public void RequestResync()
+    {
+        _engine.RequestResync();
+        _waiter.Wake();
+    }
+
     private void Run()
     {
         // 起動時の判定の失敗で常駐そのものを止めない（トレイ版では「トレイが出ない」形でしか表に出ないため）

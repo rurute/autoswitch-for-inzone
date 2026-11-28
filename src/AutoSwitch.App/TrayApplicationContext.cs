@@ -265,7 +265,9 @@ internal sealed class TrayApplicationContext : ApplicationContext
             var source = SettingsFileEditor.Open(AppPaths.ConfigPath);
             var (playback, capture, defaultPlayback) = DeviceListProvider.Load();
             var model = SettingsFormModel.Create(source.Values, playback, capture, defaultPlayback);
-            form = new SettingsForm(model, source.Problem, SaveSettings);
+            var handler = new SettingsSaveHandler(
+                AppPaths.ConfigPath, _engine.Settings, _logger, () => _runner?.RequestResync(), enabled => _overlay?.SetEnabled(enabled));
+            form = new SettingsForm(model, source.Problem, handler.Save);
             var created = form;
             // 表示中のフォームは閉じると破棄される。後から開いた画面の参照を消さないよう、自分のときだけ null に戻す
             created.FormClosed += (_, _) =>
@@ -297,28 +299,6 @@ internal sealed class TrayApplicationContext : ApplicationContext
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Warning);
         }
-    }
-
-    /// <summary>
-    /// 設定画面の保存。config.json の7項目を書き換え、成功したら動作中の設定へ反映する（spec §5・§6）。
-    /// その場ではデバイスを切り替えない。失敗したら理由を返し、動作中の設定は変えない
-    /// </summary>
-    private string? SaveSettings(SwitchSettings values)
-    {
-        var result = SettingsFileEditor.Save(AppPaths.ConfigPath, values);
-        if (!result.Succeeded)
-        {
-            var error = result.Error ?? Strings.Tray_UnknownDetail;
-            // ログにはユーザー名を含むパスを残さない。画面に返す理由はパスのまま（Open と同じ扱い）
-            _logger.Write(LogLevel.Warn, string.Format(CultureInfo.CurrentCulture, Strings.Tray_SaveFailedLog, AppPaths.ForLog(error)));
-            return error;
-        }
-
-        // 入れ替えるのは UI スレッドだけなので、読んでから入れ替えるまでに他から変わることはない
-        _engine.Settings.Replace(values.ApplyTo(_engine.Settings.Current));
-        _overlay?.SetEnabled(values.ShowTaskbarBattery);
-        _logger.Write(LogLevel.Info, values.DescribeSaved());
-        return null;
     }
 
     // ログにはパスを書かず、項目の名前（設定ファイル・ログフォルダ）で書く。ダイアログにはパスを出す

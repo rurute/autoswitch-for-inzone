@@ -1121,4 +1121,110 @@ public sealed class AutoSwitchEngineTests
             ],
             _switcher.FlowCalls);
     }
+
+    // ---- 合わせ直しの依頼（RequestResync） ----
+
+    [Fact]
+    public void RequestedResyncSwitchesEvenWhenStateUnchanged()
+    {
+        Results(Connected);
+        var engine = CreateEngine();
+        engine.StartupSync();
+        Assert.Equal(["BUDS"], _switcher.Calls);
+
+        engine.RequestResync();
+        engine.Tick();
+        Assert.Equal(["BUDS", "BUDS"], _switcher.Calls);
+
+        engine.Tick();
+        Assert.Equal(["BUDS", "BUDS"], _switcher.Calls);
+    }
+
+    [Fact]
+    public void RequestedResyncIgnoresStartupSyncMaxAgeZero()
+    {
+        _settings = _settings with { StartupSyncMaxAgeMinutes = 0 };
+        Results(Connected);
+        var engine = CreateEngine();
+        engine.StartupSync();
+        Assert.Empty(_switcher.Calls);
+
+        engine.RequestResync();
+        engine.Tick();
+
+        Assert.Equal(["BUDS"], _switcher.Calls);
+    }
+
+    [Fact]
+    public void RecoveryResyncStillHonorsStartupSyncMaxAgeZero()
+    {
+        _settings = _settings with { StartupSyncMaxAgeMinutes = 0 };
+        Results(Unavailable, Connected);
+        var engine = CreateEngine();
+        engine.StartupSync();
+
+        engine.Tick();
+
+        Assert.Equal(HeadsetState.Connected, engine.State);
+        Assert.Empty(_switcher.Calls);
+    }
+
+    [Fact]
+    public void RequestedResyncWhileUnavailableSwitchesOnRecovery()
+    {
+        _settings = _settings with { StartupSyncMaxAgeMinutes = 0 };
+        Results(Unavailable, Connected);
+        var engine = CreateEngine();
+        engine.StartupSync();
+        engine.RequestResync();
+
+        engine.Tick();
+
+        Assert.Equal(["BUDS"], _switcher.Calls);
+    }
+
+    [Fact]
+    public void RequestedResyncHonorsSwitchOnConnectFalse()
+    {
+        _settings = _settings with { SwitchOnConnect = false };
+        Results(Connected);
+        var engine = CreateEngine();
+        engine.StartupSync();
+        engine.RequestResync();
+
+        engine.Tick();
+
+        Assert.Empty(_switcher.Calls);
+    }
+
+    [Fact]
+    public void RequestedResyncUsesReplacedSettings()
+    {
+        Results(Connected);
+        var engine = CreateEngine();
+        engine.StartupSync();
+        _switcher.FlowCalls.Clear();
+
+        engine.Settings.Replace(engine.Settings.Current with { BudsDevice = "B" });
+        engine.RequestResync();
+        engine.Tick();
+
+        Assert.Equal([(DeviceFlow.Playback, "B")], _switcher.FlowCalls);
+    }
+
+    [Fact]
+    public void RequestedResyncAfterCancellationDoesNotSwitch()
+    {
+        Results(Connected);
+        var engine = CreateEngine();
+        engine.StartupSync();
+        _switcher.Calls.Clear();
+        engine.RequestResync();
+        using var cts = new CancellationTokenSource();
+        cts.Cancel();
+
+        engine.Tick(cts.Token);
+
+        Assert.Empty(_switcher.Calls);
+    }
 }

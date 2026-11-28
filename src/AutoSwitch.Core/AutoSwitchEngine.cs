@@ -34,6 +34,10 @@ public sealed class AutoSwitchEngine
     // 次の判定を合わせ直し（同じ状態でも 1 回切り替える）にする。起動時と、読めない状態のあとに立つ
     private bool _resyncPending = true;
 
+    // 設定画面の保存による合わせ直しの依頼（UI スレッドが立て、監視スレッドが読めたときに取り出す）。
+    // startupSyncMaxAgeMinutes の制限をかけない点が _resyncPending と違う
+    private int _resyncRequested;
+
     // 読めない状態のログを書いた（戻るまで同じ Warn を繰り返さない）
     private bool _unavailable;
 
@@ -97,6 +101,12 @@ public sealed class AutoSwitchEngine
         }
     }
 
+    /// <summary>
+    /// 次に読めた問い合わせで、状態が前と同じでも今の状態に合わせて 1 回切り替えるよう頼む。どのスレッドからでも呼べる。
+    /// 起動時の合わせ直しと違い、startupSyncMaxAgeMinutes の制限はかけない。読めない間は持ち越す
+    /// </summary>
+    public void RequestResync() => Interlocked.Exchange(ref _resyncRequested, 1);
+
     public int NextDelaySeconds { get; private set; }
 
     public void StartupSync() => StartupSync(CancellationToken.None);
@@ -149,7 +159,10 @@ public sealed class AutoSwitchEngine
 
         var observed = result.Status == ProbeStatus.Connected ? HeadsetState.Connected : HeadsetState.Disconnected;
 
-        if (_resyncPending)
+        // 読めたときだけ取り出す（読めない間は持ち越す）
+        var requested = Interlocked.Exchange(ref _resyncRequested, 0) == 1;
+
+        if (requested || _resyncPending)
         {
             _resyncPending = false;
             if (token.IsCancellationRequested)
@@ -159,7 +172,7 @@ public sealed class AutoSwitchEngine
             }
 
             SetState(observed);
-            if (_settings.StartupSyncMaxAgeMinutes <= 0)
+            if (!requested && _settings.StartupSyncMaxAgeMinutes <= 0)
             {
                 _logger.Write(LogLevel.Info, string.Format(CultureInfo.CurrentCulture, Strings.AutoSwitchEngine_StartupSyncDisabled, observed));
                 return;
