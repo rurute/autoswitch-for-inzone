@@ -9,6 +9,7 @@ public enum LogLevel { Debug, Info, Warn, Error }
 /// ドングルへの問い合わせの間隔として 2 にする（Issue rurute/inzone-auto-switch#23）。旧版の actionLogPath は使わないので持たない。
 /// BudsInputDevice / SpeakerInputDevice は録音の切り替え先（Issue rurute/inzone-auto-switch#8）。空は未設定で、その向きの録音を切り替えない。
 /// 旧版に無い項目なので、既存の呼び出しを壊さないよう省略可能な末尾の引数にする。
+/// BudsDevice / SpeakerDevice の既定は空（未設定）。空の向きの再生は切り替えない（Issue #6）。
 /// ShowTaskbarBattery はタスクバーに残量を出すか（Issue rurute/inzone-auto-switch#27）。既定は false（新しい版を入れただけで見た目を変えない）。
 /// </summary>
 public sealed record AppSettings(
@@ -18,8 +19,8 @@ public sealed record AppSettings(
     string BudsInputDevice = "", string SpeakerInputDevice = "", bool ShowTaskbarBattery = false)
 {
     public static AppSettings Default { get; } = new(
-        BudsDevice: "スピーカー (INZONE Buds - Game)",
-        SpeakerDevice: "スピーカー (Realtek(R) Audio)",
+        BudsDevice: "",
+        SpeakerDevice: "",
         SwitchOnConnect: true,
         SwitchOnDisconnect: true,
         PollIntervalSeconds: 2,
@@ -30,6 +31,10 @@ public sealed record AppSettings(
         BudsInputDevice: "",
         SpeakerInputDevice: "",
         ShowTaskbarBattery: false);
+
+    /// <summary>再生の切り替え先（BudsDevice と SpeakerDevice）が両方とも空白以外か。空は未設定</summary>
+    public bool PlaybackTargetsConfigured =>
+        !string.IsNullOrWhiteSpace(BudsDevice) && !string.IsNullOrWhiteSpace(SpeakerDevice);
 
     /// <summary>起動時のログに出す、録音の切り替え先の要約。未設定の向きは「（未設定）」</summary>
     public string DescribeCaptureSwitching() =>

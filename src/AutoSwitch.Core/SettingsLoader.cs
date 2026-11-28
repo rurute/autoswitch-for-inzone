@@ -150,11 +150,11 @@ public static class SettingsLoader
 
             if (Is(key, "budsDevice"))
             {
-                values.BudsDevice = ReadString(key, value, values.BudsDevice, warnings);
+                values.BudsDevice = ReadOptionalString(key, value, warnings);
             }
             else if (Is(key, "speakerDevice"))
             {
-                values.SpeakerDevice = ReadString(key, value, values.SpeakerDevice, warnings);
+                values.SpeakerDevice = ReadOptionalString(key, value, warnings);
             }
             else if (Is(key, "switchOnConnect"))
             {
@@ -222,7 +222,7 @@ public static class SettingsLoader
         return current;
     }
 
-    // 録音の切り替え先（Issue rurute/inzone-auto-switch#8）。空と空白だけは未設定として警告なしで受け入れ、空文字にそろえる。
+    // 再生・録音の切り替え先（録音は Issue rurute/inzone-auto-switch#8、再生は Issue #6）。空と空白だけは未設定として警告なしで受け入れ、空文字にそろえる。
     // 文字列以外は警告して未設定にする。旧版に無い項目なので、既存の文字列の項目とは空の扱いが違う
     private static string ReadOptionalString(string key, JsonElement value, List<string> warnings)
     {

@@ -256,7 +256,14 @@ public sealed class AutoSwitchEngine
 
         // 再生と録音は互いに独立する。結果として返る失敗では止めない。
         // Switcher 自身の想定外の例外は捕まえずに外へ出す（再生で出れば録音は試みない）
-        WriteOutcome(_switcher.SwitchTo(DeviceFlow.Playback, playbackTarget));
+        if (string.IsNullOrWhiteSpace(playbackTarget))
+        {
+            _logger.Write(LogLevel.Info, Strings.AutoSwitchEngine_PlaybackNotSet);
+        }
+        else
+        {
+            WriteOutcome(_switcher.SwitchTo(DeviceFlow.Playback, playbackTarget));
+        }
 
         // 録音の切り替え先が未設定なら何もしない（Issue rurute/inzone-auto-switch#8）
         if (string.IsNullOrWhiteSpace(captureTarget))

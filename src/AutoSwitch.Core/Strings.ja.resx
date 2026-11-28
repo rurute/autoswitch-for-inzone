@@ -54,5 +54,6 @@
   <data name="AutoSwitchEngine_BatteryHandlerFailed" xml:space="preserve"><value>残量の通知で予期しない例外が発生しました: {0}</value></data>
   <data name="AutoSwitchEngine_SwitchOnConnectOff" xml:space="preserve"><value>switchOnConnect が false のため切り替えません。</value></data>
   <data name="AutoSwitchEngine_SwitchOnDisconnectOff" xml:space="preserve"><value>switchOnDisconnect が false のため切り替えません。</value></data>
+  <data name="AutoSwitchEngine_PlaybackNotSet" xml:space="preserve"><value>再生デバイスが未設定のため、再生を切り替えません。</value></data>
   <data name="AutoSwitchEngine_ExitRequestedNoCapture" xml:space="preserve"><value>終了が要求されたため、録音の切り替えを行いません。</value></data>
 </root>

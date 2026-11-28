@@ -747,6 +747,31 @@ public sealed class AutoSwitchEngineTests
         Assert.Contains((LogLevel.Info, "Capture Switched: BUDS_MIC"), _logger.Entries);
     }
 
+    [Fact]
+    public void EmptyPlaybackTargetSkipsPlaybackButSwitchesCapture()
+    {
+        _settings = _settings with { BudsDevice = "", BudsInputDevice = "Mic (Buds)" };
+        var engine = StartedEngine();
+        Results(Connected);
+
+        engine.Tick();
+
+        Assert.Equal([(DeviceFlow.Capture, "Mic (Buds)")], _switcher.FlowCalls);
+        Assert.Single(_logger.Entries, e => e.Level == LogLevel.Info && e.Message == "再生デバイスが未設定のため、再生を切り替えません。");
+    }
+
+    [Fact]
+    public void EmptyPlaybackAndCaptureDoNothing()
+    {
+        _settings = _settings with { BudsDevice = "", BudsInputDevice = "" };
+        var engine = StartedEngine();
+        Results(Connected);
+
+        engine.Tick();
+
+        Assert.Empty(_switcher.FlowCalls);
+    }
+
     // 既定の設定（録音は未設定）では、これまでどおり再生だけを切り替える
     [Fact]
     public void Tick_CaptureTargetsUnset_SwitchesPlaybackOnly()

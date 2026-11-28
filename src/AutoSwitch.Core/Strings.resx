@@ -54,5 +54,6 @@
   <data name="AutoSwitchEngine_BatteryHandlerFailed" xml:space="preserve"><value>Unexpected exception in the battery notification: {0}</value></data>
   <data name="AutoSwitchEngine_SwitchOnConnectOff" xml:space="preserve"><value>Not switching because switchOnConnect is false.</value></data>
   <data name="AutoSwitchEngine_SwitchOnDisconnectOff" xml:space="preserve"><value>Not switching because switchOnDisconnect is false.</value></data>
+  <data name="AutoSwitchEngine_PlaybackNotSet" xml:space="preserve"><value>Playback device is not set; not switching playback.</value></data>
   <data name="AutoSwitchEngine_ExitRequestedNoCapture" xml:space="preserve"><value>Exit requested; not switching the recording device.</value></data>
 </root>
