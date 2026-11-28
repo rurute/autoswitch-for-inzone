@@ -1,171 +1,193 @@
 # AutoSwitch for INZONE
 
-Sony INZONE Buds の接続／切断に追従して、Windows 11 の既定の再生デバイス（と、設定すれば録音デバイス）を自動で切り替えるトレイ常駐アプリ。
+English | [日本語](README.ja.md)
 
-> ソニーとは関係のない、個人が作った非公式のツールである。ソニーによるサポートや保証はない。
+A tray app that follows the connection state of Sony INZONE Buds and automatically switches the Windows 11 default playback device (and the recording device, if you set one).
 
-USB トランシーバーが常時接続されていると、Buds をケースに戻してもオーディオデバイスは消えないため、
-Windows は出力先を切り替えてくれない。このアプリは Buds の USB ドングルに直接問い合わせて接続／切断を判定し、
-**状態が変わったときだけ**既定のデバイスを切り替える。INZONE Hub を常駐させなくてよい（起動していても動く）。
+> This is an unofficial tool made by an individual. It is not affiliated with Sony, and Sony provides no support or warranty for it.
+
+While the USB transceiver stays plugged in, the audio devices do not disappear when you put the Buds back in the case, so Windows does not switch the output for you.
+This app asks the Buds' USB dongle directly whether the Buds are connected, and switches the default devices **only when the state changes**. You do not need to keep INZONE Hub running (it also works while Hub is running).
 
 ```
-Buds をケースから出す           → 既定の再生デバイス = スピーカー (INZONE Buds - Game)
-Buds をケースへ戻してふたを閉じる → 既定の再生デバイス = スピーカー (Realtek(R) Audio)
+Take the Buds out of the case          -> default playback device = Speakers (INZONE Buds - Game)
+Put the Buds back in the case, close it -> default playback device = Speakers (Realtek(R) Audio)
 ```
 
-片耳でも着けていれば接続中とみなす。ふたを閉じてから切り替わるまでは 3 秒程度かかる（遅くとも 5 秒）。
+The Buds count as connected if at least one earbud is worn. After you close the case, switching takes about 3 seconds (5 seconds at most).
 
-タスクトレイにアイコンが出る。アイコンの色で、いまの状態が分かる。
+An icon appears in the system tray. Its color shows the current state.
 
-| アイコン | 状態 |
+| Icon | State |
 |---|---|
-| 紫のタイル | 接続中 |
-| 灰色のタイル | 切断中 |
-| 枠だけ | まだ分からない（起動直後など） |
+| Purple tile | Connected |
+| Gray tile | Disconnected |
+| Outline only | Not known yet (for example, right after startup) |
 
-通知は出さない。エラーも含めて、記録はログファイルにだけ残る。
+The app shows no notifications. Everything, including errors, is recorded only in the log file.
 
-## 必要なもの
+## Requirements
 
 - Windows 11
-- .NET 10。配置スクリプトがその場でビルドするため、いまは **.NET 10 SDK** が必要
-- INZONE Buds の USB ドングルを挿していること
+- .NET 10. The install script builds the app on the spot, so for now you need the **.NET 10 SDK**
+- The USB dongle of the INZONE Buds plugged in
 
-動作を確認しているのは、作者の環境（日本語版 Windows 11、INZONE Buds WF-G700N。INZONE Hub は起動した状態と終了した状態の両方）だけである。
+It has been verified only on the author's setup (Japanese Windows 11, INZONE Buds WF-G700N, with INZONE Hub both running and closed).
 
-## インストール
+## Language
+
+The window and the log follow the Windows display language: Japanese if the display language is Japanese, English otherwise. The install script's output follows the display language in the same way.
+
+## Install
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File "<リポジトリ>\scripts\Install-TrayApp.ps1"
+powershell -NoProfile -ExecutionPolicy Bypass -File "<repository>\scripts\Install-TrayApp.ps1"
 Start-Process "$env:LOCALAPPDATA\AutoSwitchForInzone\bin\AutoSwitch.App.exe"
 ```
 
-`dotnet publish` した結果を `%LOCALAPPDATA%\AutoSwitchForInzone\bin\` へ配置する。管理者権限は不要。
-何度実行しても安全で、`config.json` とログには触らない。アプリが動いている間はエラーで止まるので、先にトレイの「終了」で終わらせる。
+This copies the result of `dotnet publish` to `%LOCALAPPDATA%\AutoSwitchForInzone\bin\`. No administrator rights are needed.
+It is safe to run repeatedly and does not touch `config.json` or the logs. It stops with an error while the app is running, so quit the app from the tray menu (**Exit**) first.
 
-起動したら、トレイアイコンを右クリックして次の 2 つを行う。
+The first time you start the app:
 
-1. **「設定(&S)...」で切り替え先のデバイスを選んで保存する。** 初期値は作者の環境のデバイス名なので、多くの環境ではそのままだと切り替わらない
-2. **「Windows ログオン時の自動起動(&A)」を選び、チェックを付ける。** 配置や起動では自動登録されない
+1. **The settings window opens automatically.** The playback devices are empty in a new `config.json`, so the app does not switch until you choose them. Candidates are already selected for you: for "When Buds connect", a device whose name contains `INZONE Buds` (a name containing `Game` is preferred); for "When Buds disconnect", the current default playback device (unless that is the Buds). Check them and click **Save**. If you cancel, the window does not open again until the next start.
+2. **Right-click the tray icon and choose "Start at Windows logon"** to turn it on. Install and launch do not register it automatically.
 
-## アンインストール
+After you click Save, the app **switches right away to match the current state** (within a few seconds, as long as the dongle can be read). You do not need to reconnect the Buds. Editing `config.json` by hand does not trigger this.
 
-1. トレイメニューで自動起動のチェックを外す
-2. トレイメニューの「終了(&X)」を選ぶ
-3. `%LOCALAPPDATA%\AutoSwitchForInzone\` を消す（設定とログも消えてよければ）
+## Uninstall
 
-自動起動の登録先は `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` の値 `AutoSwitchForInzone` である。
-チェックを外さずにフォルダを消した場合は、この値を手で消す。
+1. Clear the check mark of "Start at Windows logon" in the tray menu
+2. Choose "Exit" in the tray menu
+3. Delete `%LOCALAPPDATA%\AutoSwitchForInzone\` (if you do not need the settings and logs)
 
-## トレイメニュー
+The start-at-logon registration is the value `AutoSwitchForInzone` under `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`.
+If you delete the folder without clearing the check mark, delete this value by hand.
 
-| 項目 | 内容 |
+## Tray menu
+
+| Item | What it does |
 |---|---|
-| 設定(&S)... | 設定画面を開く。トレイアイコンのダブルクリックでも開く |
-| 設定ファイルを開く(&C) | `config.json` を開く |
-| ログフォルダを開く(&L) | ログのフォルダを開く |
-| Windows ログオン時の自動起動(&A) | 自動起動の ON/OFF |
-| AutoSwitch for INZONE 0.1.0 | バージョン番号（押せない）。不具合を報告するときに添える |
-| 終了(&X) | アプリを終了する |
+| Settings... | Opens the settings window. Double-clicking the tray icon also opens it |
+| Open config file | Opens `config.json` |
+| Open log folder | Opens the log folder |
+| Start at Windows logon | Turns start at logon on or off |
+| AutoSwitch for INZONE 0.1.0 | The version number (disabled). Include it when you report a problem |
+| Exit | Quits the app |
 
-## 設定
+The tray icon's tooltip reads `AutoSwitch for INZONE: Connected`, `Disconnected`, or `Unknown`.
 
-### 設定画面
+## Settings
 
-接続時・切断時それぞれの再生デバイスと録音デバイス、「接続したら切り替える」「切断したら切り替える」「タスクバーに残量を表示する」の 7 項目を変えられる。
-デバイスの選択肢は、いま Windows で有効なデバイスの一覧。**保存すると再起動せずに反映する**が、その場ではデバイスを切り替えない。次の接続・切断から新しい設定を使う。
-「タスクバーに残量を表示する」は、保存したその場で反映する（接続中なら出る。オフにすると消える）。
+### Settings window
 
-録音デバイスは初期状態では「（未設定）」で、録音は切り替えない。
+The window title is "AutoSwitch for INZONE Settings". You can change seven items:
+
+- Under **When Buds connect** and **When Buds disconnect**: the **Playback device** and the **Recording device**
+- The checkboxes **Switch on connect**, **Switch on disconnect**, and **Show battery level on the taskbar**
+
+The device choices are the devices currently enabled in Windows. **Saving applies the settings without a restart, and switches right away to match the current state** (within a few seconds if the dongle can be read: the connect devices while the Buds are connected, the disconnect devices while they are disconnected). **Show battery level on the taskbar** also takes effect at once (it appears while connected, and disappears when turned off).
+
+The recording device is "(not set)" by default, and the app does not switch recording.
+
+If a playback device is blank (not set) at startup, the app writes a warning to the log and opens the settings window once, automatically. While a playback device is blank, the app does not switch playback.
 
 ### config.json
 
-`%LOCALAPPDATA%\AutoSwitchForInzone\config.json`。初回起動時に既定値で作られる。
-手で編集した内容はアプリの起動時にだけ読むので、編集したら再起動する。
+`%LOCALAPPDATA%\AutoSwitchForInzone\config.json`. It is created with default values on first start. The playback device defaults are empty; you choose them in the settings window the first time.
+The file is read only when the app starts, so restart the app after editing it by hand. Values in a `config.json` from an earlier version keep working unchanged.
 
-| キー | 既定値 | 説明 |
+| Key | Default | Description |
 |---|---|---|
-| `budsDevice` | `スピーカー (INZONE Buds - Game)` | 接続時に切り替える再生デバイス |
-| `speakerDevice` | `スピーカー (Realtek(R) Audio)` | 切断時に切り替える再生デバイス |
-| `budsInputDevice` | （なし） | 接続時に切り替える録音デバイス。空なら切り替えない |
-| `speakerInputDevice` | （なし） | 切断時に切り替える録音デバイス。空なら切り替えない |
-| `switchOnConnect` | `true` | 接続時に切り替えるか（再生・録音とも） |
-| `switchOnDisconnect` | `true` | 切断時に切り替えるか（再生・録音とも） |
-| `pollIntervalSeconds` | `2` | ドングルへの問い合わせの間隔（1〜60）。ドングルから知らせが届いたときは、待たずに問い合わせる |
-| `idlePollIntervalSeconds` | `5` | ドングルが見つからない・読めないときに探し直す間隔（1〜300） |
-| `startupSyncMaxAgeMinutes` | `10` | `0` なら起動時（とドングルを読めるようになったとき）に切り替えない。1 以上なら切り替える。値の大きさに意味はない（0〜1440） |
+| `budsDevice` | `""` (empty) | Playback device to switch to when the Buds connect. Blank or whitespace-only means "not set", and playback is not switched |
+| `speakerDevice` | `""` (empty) | Playback device to switch to when the Buds disconnect. Blank or whitespace-only means "not set", and playback is not switched |
+| `budsInputDevice` | (none) | Recording device to switch to on connect. Empty means do not switch |
+| `speakerInputDevice` | (none) | Recording device to switch to on disconnect. Empty means do not switch |
+| `switchOnConnect` | `true` | Whether to switch on connect (playback and recording) |
+| `switchOnDisconnect` | `true` | Whether to switch on disconnect (playback and recording) |
+| `pollIntervalSeconds` | `2` | Interval between dongle queries (1-60). When the dongle sends a notification, the app queries without waiting |
+| `idlePollIntervalSeconds` | `5` | Interval for searching again when the dongle is not found or cannot be read (1-300) |
+| `startupSyncMaxAgeMinutes` | `10` | `0` means do not switch at startup (or when the dongle becomes readable again). 1 or more means switch. The size of the value has no meaning (0-1440) |
 | `logLevel` | `Info` | `Debug` / `Info` / `Warn` / `Error` |
-| `maxLogSizeKB` | `1024` | このサイズを超えたら 1 世代だけ退避（64〜102400） |
-| `showTaskbarBattery` | `false` | タスクバーに Buds の残量を出すか |
+| `maxLogSizeKB` | `1024` | When the log exceeds this size, it is moved aside as one older generation (64-102400) |
+| `showTaskbarBattery` | `false` | Whether to show the Buds' battery level on the taskbar |
 
-デバイス名は Windows のサウンド設定に表示される名前と一致させる（大文字小文字は区別しない）。
-未知のキーは無視され、型やレンジの不正は既定値にフォールバックする（どちらもログに警告が出る）。
-以前の版の `actionLogPath` は使わなくなった。書かれていても警告を出さずに無視する。
+Device names must match the names shown in the Windows sound settings (case-insensitive). On an English Windows they look like `Speakers (INZONE Buds - Game)` and `Speakers (Realtek(R) Audio)`:
 
-## タスクバーの残量表示
+```json
+{
+  "budsDevice": "Speakers (INZONE Buds - Game)",
+  "speakerDevice": "Speakers (Realtek(R) Audio)"
+}
+```
 
-設定で「タスクバーに残量を表示する」をオンにすると、Buds の接続中、タスクバーのトレイのすぐ左に、ヘッドホンの絵と残量（例 `🎧 78%`）が出る。
-初期状態はオフ。
+Unknown keys are ignored, and values with the wrong type or out of range fall back to the default (both are warned about in the log).
+`actionLogPath` from earlier versions is no longer used. It is ignored without a warning if present.
 
-- 出すのは左右のうち低いほうの残量。片耳だけ着けているときは、その耳の残量。ケースの残量は出さない。
-- 残量が **20% 以下**になると、数字と `%` がオレンジになる。
-- 文字と絵の色は、Windows のテーマ（「Windows モード」）に合わせる。ダークなら白、ライトなら黒。
-- 表示はクリックを下のタスクバーへ素通しする。クリックしても何も起きず、フォーカスも奪わない。
-- 出すのはメインのモニターのタスクバーだけ。タスクバーを下に置いたときだけを考えている（Windows 11 の標準）。
-- タスクバーをクリックしたときなどに、表示が一瞬だけ裏に隠れることがある。すぐ（0.3 秒程度で）手前に戻る。
+## Battery level on the taskbar
 
-次のどれかに当たるときは出ない。
+When you turn on "Show battery level on the taskbar" in the settings, the app shows a headphone icon and the battery level (for example `🎧 78%`) just to the left of the tray on the taskbar while the Buds are connected.
+It is off by default.
 
-1. 設定がオフ
-2. 切断中・まだ分からない・ドングルを読めない、または左右とも残量の報告がない
-3. タスクバーとトレイの位置が分からない
-4. トレイの左に空きがない（アプリのアイコンがトレイの近くまで並んでいて、重なってしまう）
-5. タスクバーが自動非表示で隠れている
-6. メインのモニターで、全画面のアプリが前に出ている
+- It shows the lower of the left and right levels. If only one earbud is worn, it shows that earbud's level. It does not show the case's level.
+- When the level is **20% or lower**, the number and `%` turn orange.
+- The text and icon color follow the Windows theme ("Windows mode"): white for dark, black for light.
+- The display passes clicks through to the taskbar underneath. Clicking it does nothing, and it does not take focus.
+- It appears only on the taskbar of the main monitor, and only when the taskbar is at the bottom (the Windows 11 default).
+- When you click the taskbar, the display may briefly drop behind it. It comes back to the front right away (in about 0.3 seconds).
 
-3 と 4 のときは、ログに `タスクバーに残量を出せません` の Warn を 1 回だけ書く。出せるようになったら `タスクバーに残量を出せるようになりました。` の Info を 1 回書く。
-5 と 6 は普通の操作なので、ログに書かない。
+It is not shown in any of these cases:
 
-## 設計上の約束
+1. The setting is off
+2. Disconnected, not known yet, the dongle cannot be read, or neither earbud reports a level
+3. The positions of the taskbar and tray are unknown
+4. There is no room to the left of the tray (the app icons are lined up close to the tray and it would overlap them)
+5. The taskbar is hidden by auto-hide
+6. A full-screen app is in front on the main monitor
 
-- **常時強制はしない。** 切り替えるのは接続／切断の状態が変わった瞬間の 1 回だけ。
-  接続後に手動で別の出力へ変えても、次の抜き差しまで干渉しない。
-- **INZONE Hub を必要としない（起動もしない）。** Hub がいなくても動き、Hub が動いていても Hub の表示を乱さない。
-- **通知を出さない。** 状態はトレイアイコンで示し、エラーも含めてすべて自分のログにだけ記録する。
+In cases 3 and 4, the app writes one Warn line to the log (`Cannot show the battery level on the taskbar: ...`). When it can be shown again, it writes one Info line (`The battery level can now be shown on the taskbar.`).
+Cases 5 and 6 are normal operation, so nothing is written to the log.
 
-- **ドングルを読めないときは切り替えない。** ドングルが見つからない・開けない・読み書きに失敗したときは、状態を変えずに
-  `idlePollIntervalSeconds` おきに探し直す。読めるようになったら、前と同じ状態でも今の状態に合わせて 1 回切り替える。
+## Design principles
 
-## 既知の制限
+- **It does not enforce the device all the time.** It switches only once, at the moment the connected/disconnected state changes.
+  If you manually pick another output after connecting, it does not interfere until the next connect or disconnect.
+- **It does not need INZONE Hub (and does not start it).** It works without Hub, and does not disturb Hub's display when Hub is running.
+- **It shows no notifications.** The state is shown by the tray icon, and everything, including errors, goes only to its own log.
+- **It does not switch while the dongle cannot be read.** When the dongle is not found, cannot be opened, or a read or write fails, the app keeps the state and searches again every
+  `idlePollIntervalSeconds`. When it becomes readable again, it switches once to match the current state, even if the state is the same as before.
 
-- **スリープから復帰した直後と、片耳をケースに戻した直後に、Buds を着けたままでも短い時間スピーカーとマイクへ切り替わり、すぐ Buds に戻ることがある。**
-  Buds のドングルが一時的に問い合わせに返答しなくなる（または左右とも報告なしを返す）ためと考えられる。このアプリは、2 回続けて返答が無いときと、左右とも報告なしのときを切断とみなす。
-  片耳の場合は返答しなかったことを確かめたが、復帰の直後についてはどちらだったかを確かめていない。
-  作者の環境では、復帰の直後に約 1.5 秒スピーカーへ切り替わった。片耳では、ドングルが約 2 秒返答しないことがあった（そのときアプリは切り替えなかった）。
-  どのくらいの頻度で起きるか、最長でどのくらい続くかは確かめていない。作者の判断で、この動きは受け入れている（[実機確認の記録](docs/manual-test-dongle-detection.md)）。
+## Known limitation
 
-## ログ
+- **Right after waking from sleep, and right after putting one earbud back in the case, the app may briefly switch to the speakers and microphone even though you are still wearing the Buds, and then switch back to the Buds soon after.**
+  The Buds' dongle probably stops answering queries for a moment (or reports neither earbud). The app treats two consecutive missing replies, or a report of neither earbud, as disconnected.
+  For one earbud, we confirmed that the dongle did not reply. For right after waking, we have not confirmed which of the two it was.
+  On the author's setup, the app switched to the speakers for about 1.5 seconds right after waking. With one earbud, the dongle sometimes did not reply for about 2 seconds (the app did not switch then).
+  We have not confirmed how often this happens or how long it can last. The author has decided to accept this behavior ([hardware test record, in Japanese](docs/manual-test-dongle-detection.md)).
+
+## Log
 
 `%LOCALAPPDATA%\AutoSwitchForInzone\logs\AutoSwitchForInzone.log`
 
-`maxLogSizeKB` を超えると `.log.1` へ退避する（世代は 1 つだけ）。
+When it exceeds `maxLogSizeKB`, it is moved to `.log.1` (only one generation is kept). The log is always UTF-8. Its language follows the Windows display language, like the window.
 
-## うまく動かないとき
+## Troubleshooting
 
-| 症状 | 確認すること |
+| Symptom | What to check |
 |---|---|
-| トレイアイコンが出ない | `@(Get-Process -Name 'AutoSwitch.App' -ErrorAction SilentlyContinue).Count` で動いているか見る。すでに動いているときに起動しても、何もせず終わる |
-| `再生デバイスが見つかりません` / `録音デバイスが見つかりません` | 設定画面で切り替え先を選び直す |
-| `INZONE Buds のドングルを読めません` | ドングルが挿さっているか、ほかのソフトがドングルを独占していないか確認する |
-| 切り替わらない | ログに `状態遷移を検知しました` の行が出ているか見る |
-| ログオン時に起動しない | トレイメニューの自動起動にチェックが付いているか見る |
-| タスクバーに残量が出ない | 設定画面で「タスクバーに残量を表示する」にチェックが付いているか見る。付いていれば、[タスクバーの残量表示](#タスクバーの残量表示) の「出ない」6 つに当たっていないか、ログに `タスクバーに残量を出せません` の行が出ていないか見る |
+| No tray icon | Run `@(Get-Process -Name 'AutoSwitch.App' -ErrorAction SilentlyContinue).Count` to see whether it is running. Starting it while it is already running does nothing |
+| `Playback device not found` / `Recording device not found` | Choose the devices again in the settings window |
+| `Playback devices are not set` | Choose the playback devices in the settings window and save |
+| `Cannot read the INZONE Buds dongle` | Check that the dongle is plugged in and that no other software is holding it exclusively |
+| It does not switch | Check whether the log has a `State change detected` line |
+| It does not start at logon | Check that "Start at Windows logon" is checked in the tray menu |
+| No battery level on the taskbar | Check that "Show battery level on the taskbar" is checked in the settings window. If it is, check whether you hit one of the six cases in [Battery level on the taskbar](#battery-level-on-the-taskbar), and whether the log has a `Cannot show the battery level on the taskbar` line |
 
-見るべきログの行や、自動起動・exe の移動の詳しい扱いは [運用手順](docs/operations-minimal-csharp.md) にまとめてある。
+The log lines to look for, and the details of start at logon and moving the exe, are in the [operations guide](docs/operations-minimal-csharp.md) (Japanese).
 
-## 開発
+## Development
 
-Windows の `dotnet` でビルド・テストする（SDK のバージョンは `global.json` で固定）。
+Build and test with the Windows `dotnet` (the SDK version is pinned in `global.json`).
 
 ```powershell
 dotnet build AutoSwitchForInzone.sln -c Debug
@@ -173,34 +195,34 @@ dotnet test --project tests\AutoSwitch.Core.Tests\AutoSwitch.Core.Tests.csproj
 dotnet test --project tests\AutoSwitch.App.Tests\AutoSwitch.App.Tests.csproj
 ```
 
-GitHub Actions では、push と PR のたびに `.github/workflows/ci.yml` がビルドとテストを流す。ブランチを手元で試したいときは、`.github/workflows/build.yml` を手動で走らせると、`dotnet publish` した結果が artifact として 14 日残る（ランタイムは同梱しない）。
+On GitHub Actions, `.github/workflows/ci.yml` builds and tests on every push and PR. To try a branch locally, run `.github/workflows/build.yml` manually. The `dotnet publish` result is kept as an artifact for 14 days (the runtime is not included).
 
 ```powershell
-gh workflow run build.yml -R rurute/autoswitch-for-inzone --ref <ブランチ>
-gh run download -R rurute/autoswitch-for-inzone -D <展開先>
+gh workflow run build.yml -R rurute/autoswitch-for-inzone --ref <branch>
+gh run download -R rurute/autoswitch-for-inzone -D <destination>
 ```
 
-| プロジェクト | 役割 |
+| Project | Role |
 |---|---|
-| `src/AutoSwitch.Core` | ドングルとのやり取りの形（問い合わせ・返答の照合）・判定・状態遷移・設定。実機なしでテストできる |
-| `src/AutoSwitch.Hid` | Win32 の HID API でドングルを探して開き、読み書きする |
-| `src/AutoSwitch.Audio` | Core Audio API で既定デバイスを読み書きする |
-| `src/AutoSwitch.App` | トレイ常駐・設定画面・自動起動・タスクバーの残量表示 |
-| `tools/AudioSmoke` | 実機確認用のツール（デバイス一覧の表示など） |
-| `tools/DongleSmoke` | 実機確認用のツール（ドングルに問い合わせて結果を表示する。切り替えはしない） |
+| `src/AutoSwitch.Core` | The shape of the dongle exchange (queries and matching replies), the decision, state transitions, and settings. Testable without hardware |
+| `src/AutoSwitch.Hid` | Finds, opens, reads, and writes the dongle with the Win32 HID API |
+| `src/AutoSwitch.Audio` | Reads and writes the default devices with the Core Audio API |
+| `src/AutoSwitch.App` | Tray residency, settings window, start at logon, and the taskbar battery display |
+| `tools/AudioSmoke` | A tool for hardware checks (lists devices, and so on) |
+| `tools/DongleSmoke` | A tool for hardware checks (queries the dongle and prints the result; does not switch) |
 
-設計の詳細は `docs/superpowers/specs/` を参照。
+For design details, see `docs/superpowers/specs/` (Japanese).
 
-## 謝辞
+## Acknowledgments
 
-ドングルとの通信（バッテリーの問い合わせと返答の形）は、作者が [battery-hub](https://github.com/battery-hub/battery-hub) に寄稿した INZONE のドライバ（`src/main/hid/drivers/inzone.js`）で確かめたものに基づく。
+The communication with the dongle (the battery query and the shape of the reply) is based on what the author confirmed with the INZONE driver (`src/main/hid/drivers/inzone.js`) that the author contributed to [battery-hub](https://github.com/battery-hub/battery-hub).
 
-## 商標
+## Trademarks
 
-ソニーおよび INZONE は、ソニーグループ株式会社またはその関連会社の登録商標または商標である。
-このアプリはソニーグループ株式会社およびその関連会社とは関係がなく、承認や後援も受けていない。
-その他の会社名・製品名は、各社の商標または登録商標である。
+Sony and INZONE are registered trademarks or trademarks of Sony Group Corporation or its affiliates.
+This app is not affiliated with, endorsed by, or sponsored by Sony Group Corporation or its affiliates.
+Other company and product names are trademarks or registered trademarks of their respective owners.
 
-## ライセンス
+## License
 
 [MIT License](LICENSE)
