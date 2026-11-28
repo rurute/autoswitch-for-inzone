@@ -10,11 +10,11 @@ public static class StateTransition
     {
         if (!Enum.IsDefined(current))
         {
-            throw new ArgumentException($"current が不正です: '{current}'", nameof(current));
+            throw new ArgumentException($"Invalid current: '{current}'", nameof(current));
         }
         if (incoming is not (HeadsetState.Connected or HeadsetState.Disconnected))
         {
-            throw new ArgumentException($"incoming が不正です: '{incoming}'", nameof(incoming));
+            throw new ArgumentException($"Invalid incoming: '{incoming}'", nameof(incoming));
         }
 
         return current == incoming ? (false, current) : (true, incoming);

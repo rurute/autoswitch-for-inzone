@@ -5,4 +5,54 @@
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="FileLogger_Suppressed" xml:space="preserve"><value>(同一メッセージを {0} 回抑制)</value></data>
+  <data name="AudioSwitcher_UnavailablePlayback" xml:space="preserve"><value>音声デバイスを操作できません。切り替えを見送ります: {0}</value></data>
+  <data name="AudioSwitcher_UnavailableCapture" xml:space="preserve"><value>音声デバイスを操作できません。録音の切り替えを見送ります: {0}</value></data>
+  <data name="AudioSwitcher_AlreadyDefaultPlayback" xml:space="preserve"><value>既に既定の再生デバイスです: {0}</value></data>
+  <data name="AudioSwitcher_AlreadyDefaultCapture" xml:space="preserve"><value>既に既定の録音デバイスです: {0}</value></data>
+  <data name="AudioSwitcher_NotFoundPlayback" xml:space="preserve"><value>再生デバイスが見つかりません: {0}</value></data>
+  <data name="AudioSwitcher_NotFoundCapture" xml:space="preserve"><value>録音デバイスが見つかりません: {0}</value></data>
+  <data name="AudioSwitcher_SwitchedPlayback" xml:space="preserve"><value>既定の再生デバイスを切り替えました: {0}</value></data>
+  <data name="AudioSwitcher_SwitchedCapture" xml:space="preserve"><value>既定の録音デバイスを切り替えました: {0}</value></data>
+  <data name="AudioSwitcher_FailedPlayback" xml:space="preserve"><value>切り替えに失敗しました ({0}): {1}</value></data>
+  <data name="AudioSwitcher_FailedCapture" xml:space="preserve"><value>録音の切り替えに失敗しました ({0}): {1}</value></data>
+  <data name="SettingsFileEditor_NoPlaybackDevice" xml:space="preserve"><value>再生デバイスが選ばれていません。</value></data>
+  <data name="SettingsFileEditor_WriteFailed" xml:space="preserve"><value>config.json を書き込めません: {0}</value></data>
+  <data name="SettingsFileEditor_TempFileLeft" xml:space="preserve"><value> 一時ファイルが残っています: {0}</value></data>
+  <data name="SettingsFileEditor_NotFound" xml:space="preserve"><value>config.json が見つかりません: {0}</value></data>
+  <data name="SettingsFileEditor_ReadFailed" xml:space="preserve"><value>config.json を読めません: {0}</value></data>
+  <data name="SettingsFileEditor_ParseFailed" xml:space="preserve"><value>config.json を解析できません: {0}</value></data>
+  <data name="SettingsFileEditor_RootNotObject" xml:space="preserve"><value>config.json のルートがオブジェクトではありません。</value></data>
+  <data name="SettingsLoader_NotFound" xml:space="preserve"><value>config.json が見つかりません: {0}。既定値で動作します。</value></data>
+  <data name="SettingsLoader_RootNotObject" xml:space="preserve"><value>JSON のルートがオブジェクトではありません</value></data>
+  <data name="SettingsLoader_ParseFailed" xml:space="preserve"><value>config.json を解析できません: {0}。既定値で動作します。</value></data>
+  <data name="SettingsLoader_InvalidLogLevel" xml:space="preserve"><value>logLevel が不正です: {0}。既定値 {1} を使います。</value></data>
+  <data name="SettingsLoader_UnknownKey" xml:space="preserve"><value>未知の設定キーを無視します: {0}</value></data>
+  <data name="SettingsLoader_NotNonEmptyString" xml:space="preserve"><value>{0} は空でない文字列で指定してください。既定値を使います。</value></data>
+  <data name="SettingsLoader_NotString" xml:space="preserve"><value>{0} は文字列で指定してください。未設定として扱います。</value></data>
+  <data name="SettingsLoader_NotBool" xml:space="preserve"><value>{0} は true / false で指定してください。既定値 {1} を使います。</value></data>
+  <data name="SettingsLoader_NotInt" xml:space="preserve"><value>{0} は整数で指定してください。既定値 {1} を使います。</value></data>
+  <data name="SettingsLoader_OutOfRange" xml:space="preserve"><value>{0} は {1} 〜 {2} の範囲で指定してください。既定値 {3} を使います。</value></data>
+  <data name="Common_NotSet" xml:space="preserve"><value>（未設定）</value></data>
+  <data name="SettingsFormModel_NotConnected" xml:space="preserve"><value>{0}（未接続）</value></data>
+  <data name="SettingsFormModel_PlaybackListUnavailable" xml:space="preserve"><value>再生デバイスの一覧を取得できません: {0}</value></data>
+  <data name="SettingsFormModel_CaptureListUnavailable" xml:space="preserve"><value>録音デバイスの一覧を取得できません: {0}</value></data>
+  <data name="SwitchSettings_Saved" xml:space="preserve"><value>設定画面で保存しました: 接続時 再生={0} 録音={1} / 切断時 再生={2} 録音={3} / switchOnConnect={4} switchOnDisconnect={5} showTaskbarBattery={6}</value></data>
+  <data name="AppSettings_CaptureSwitching" xml:space="preserve"><value>録音の切り替え: 接続時={0} / 切断時={1}</value></data>
+  <data name="MonitorLoop_UnexpectedException" xml:space="preserve"><value>予期しない例外が発生しました: {0}</value></data>
+  <data name="AutoSwitchEngine_StateChangedHandlerFailed" xml:space="preserve"><value>状態変更の通知で予期しない例外が発生しました: {0}</value></data>
+  <data name="AutoSwitchEngine_LongGap" xml:space="preserve"><value>長時間のギャップを検知しました（スリープ復帰とみなします）。監視を通常間隔へ戻します。</value></data>
+  <data name="AutoSwitchEngine_DongleUnreadable" xml:space="preserve"><value>INZONE Buds のドングルを読めません。{0} 秒おきに探し直します: {1}</value></data>
+  <data name="AutoSwitchEngine_DongleReadable" xml:space="preserve"><value>INZONE Buds のドングルを読めるようになりました。</value></data>
+  <data name="AutoSwitchEngine_ExitRequestedNoSwitch" xml:space="preserve"><value>終了が要求されたため、切り替えを行いません。</value></data>
+  <data name="AutoSwitchEngine_StartupSyncDisabled" xml:space="preserve"><value>現在の状態を {0} と判定しました。startupSyncMaxAgeMinutes が 0 のため切り替えません。</value></data>
+  <data name="AutoSwitchEngine_StateDetermined" xml:space="preserve"><value>現在の状態を {0} と判定しました。</value></data>
+  <data name="AutoSwitchEngine_StateUnchanged" xml:space="preserve"><value>状態は {0} のままです。切り替えません。</value></data>
+  <data name="AutoSwitchEngine_TransitionDetected" xml:space="preserve"><value>状態遷移を検知しました: {0}</value></data>
+  <data name="AutoSwitchEngine_QueryStartedHandlerFailed" xml:space="preserve"><value>問い合わせ開始の通知で予期しない例外が発生しました: {0}</value></data>
+  <data name="AutoSwitchEngine_DongleQuery" xml:space="preserve"><value>ドングルの問い合わせ: {0}</value></data>
+  <data name="AutoSwitchEngine_QueryCompletedHandlerFailed" xml:space="preserve"><value>問い合わせ完了の通知で予期しない例外が発生しました: {0}</value></data>
+  <data name="AutoSwitchEngine_BatteryHandlerFailed" xml:space="preserve"><value>残量の通知で予期しない例外が発生しました: {0}</value></data>
+  <data name="AutoSwitchEngine_SwitchOnConnectOff" xml:space="preserve"><value>switchOnConnect が false のため切り替えません。</value></data>
+  <data name="AutoSwitchEngine_SwitchOnDisconnectOff" xml:space="preserve"><value>switchOnDisconnect が false のため切り替えません。</value></data>
+  <data name="AutoSwitchEngine_ExitRequestedNoCapture" xml:space="preserve"><value>終了が要求されたため、録音の切り替えを行いません。</value></data>
 </root>

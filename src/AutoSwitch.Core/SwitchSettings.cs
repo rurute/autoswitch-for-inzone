@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace AutoSwitch.Core;
 
 /// <summary>
@@ -34,11 +36,17 @@ public sealed record SwitchSettings(
 
     /// <summary>保存に成功したときのログの1行（spec §5）</summary>
     public string DescribeSaved() =>
-        $"設定画面で保存しました: 接続時 再生={BudsDevice} 録音={DescribeCapture(BudsInputDevice)} / " +
-        $"切断時 再生={SpeakerDevice} 録音={DescribeCapture(SpeakerInputDevice)} / " +
-        $"switchOnConnect={(SwitchOnConnect ? "true" : "false")} switchOnDisconnect={(SwitchOnDisconnect ? "true" : "false")} " +
-        $"showTaskbarBattery={(ShowTaskbarBattery ? "true" : "false")}";
+        string.Format(
+            CultureInfo.CurrentCulture,
+            Strings.SwitchSettings_Saved,
+            BudsDevice,
+            DescribeCapture(BudsInputDevice),
+            SpeakerDevice,
+            DescribeCapture(SpeakerInputDevice),
+            SwitchOnConnect ? "true" : "false",
+            SwitchOnDisconnect ? "true" : "false",
+            ShowTaskbarBattery ? "true" : "false");
 
     private static string DescribeCapture(string deviceName) =>
-        string.IsNullOrWhiteSpace(deviceName) ? "（未設定）" : deviceName;
+        string.IsNullOrWhiteSpace(deviceName) ? Strings.Common_NotSet : deviceName;
 }

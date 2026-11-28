@@ -56,4 +56,58 @@ public class LocalizationTests
             Assert.Equal("(Suppressed {0} identical messages)", Strings.FileLogger_Suppressed);
         }
     }
+
+    private const string NoCjk = @"\p{IsHiragana}|\p{IsKatakana}|\p{IsCJKUnifiedIdeographs}";
+
+    [Fact]
+    public void AudioSwitcherMessagesAreEnglishUnderEnglishCulture()
+    {
+        using var _ = new CultureScope("en-US");
+        var session = new FakeAudioSession();
+        var speakers = new AudioDevice("id-x", "Speakers (X)");
+        session.Playback.Default = speakers;
+        session.Playback.Devices.Add(speakers);
+
+        var outcome = new AudioSwitcher(() => session).SwitchTo(DeviceFlow.Playback, "Speakers (X)");
+
+        Assert.Equal(SwitchResult.AlreadyDefault, outcome.Result);
+        Assert.DoesNotMatch(NoCjk, outcome.Message);
+    }
+
+    [Fact]
+    public void SettingsLoaderWarningsAreEnglishUnderEnglishCulture()
+    {
+        using var _ = new CultureScope("en-US");
+        var dir = Path.Combine(Path.GetTempPath(), "cfg-" + Guid.NewGuid().ToString());
+        Directory.CreateDirectory(dir);
+        try
+        {
+            var path = Path.Combine(dir, "config.json");
+            File.WriteAllText(path, "{ \"unknownKey\": 1 }");
+
+            var result = SettingsLoader.Load(path);
+
+            Assert.NotEmpty(result.Warnings);
+            Assert.All(result.Warnings, w => Assert.DoesNotMatch(NoCjk, w));
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void SettingsFormModelNotConnectedLabelIsEnglishUnderEnglishCulture()
+    {
+        using var _ = new CultureScope("en-US");
+        var current = new SwitchSettings("Old Buds", "Speakers", "", "", true, true);
+        var list = DeviceNameList.Available(["Speakers"]);
+
+        var model = SettingsFormModel.Create(current, list, list);
+
+        var label = model.BudsPlayback.Choices[0].Label;
+        Assert.Contains("Old Buds", label);
+        Assert.DoesNotMatch(NoCjk, label);
+        Assert.All(model.BudsCapture.Choices, c => Assert.DoesNotMatch(NoCjk, c.Label));
+    }
 }

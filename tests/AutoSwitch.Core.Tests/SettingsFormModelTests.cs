@@ -17,6 +17,10 @@ public sealed class SettingsFormModelTests
 
     private static readonly DeviceChoice NotSet = new("（未設定）", "", DeviceChoiceKind.NotSet);
 
+    // 文言に左右されないよう、選択肢は種類と保存する値で比べる
+    private static IReadOnlyList<(DeviceChoiceKind Kind, string Value)> Shape(IEnumerable<DeviceChoice> choices) =>
+        choices.Select(c => (c.Kind, c.Value)).ToList();
+
     private static DeviceChoice Selected(DeviceSelection selection) => selection.Choices[selection.SelectedIndex];
 
     [Fact]
@@ -49,12 +53,21 @@ public sealed class SettingsFormModelTests
     {
         var model = SettingsFormModel.Create(Current with { BudsDevice = "スピーカー (Old Buds)" }, Playback, Capture);
 
-        var expected = new DeviceChoice("スピーカー (Old Buds)（未接続）", "スピーカー (Old Buds)", DeviceChoiceKind.NotConnected);
-        Assert.Equal(expected, model.BudsPlayback.Choices[0]);
+        Assert.Equal((DeviceChoiceKind.NotConnected, "スピーカー (Old Buds)"), (model.BudsPlayback.Choices[0].Kind, model.BudsPlayback.Choices[0].Value));
         Assert.Equal(0, model.BudsPlayback.SelectedIndex);
         Assert.Equal(4, model.BudsPlayback.Choices.Count);
         // 反対の向きには足さない
         Assert.Equal(3, model.SpeakerPlayback.Choices.Count);
+    }
+
+    // 「（未接続）」「（未設定）」のラベルは文言として ja-JP のまま 1 件ずつ比べる
+    [Fact]
+    public void Create_NotConnectedAndNotSetLabels_AreJapanese()
+    {
+        var model = SettingsFormModel.Create(Current with { BudsInputDevice = "マイク (Old Buds)" }, Playback, Capture);
+
+        Assert.Equal("マイク (Old Buds)（未接続）", model.BudsCapture.Choices[0].Label);
+        Assert.Equal("（未設定）", model.BudsCapture.Choices[1].Label);
     }
 
     [Fact]
@@ -74,9 +87,9 @@ public sealed class SettingsFormModelTests
         var model = SettingsFormModel.Create(Current, Playback, Capture);
 
         Assert.Equal(
-            [NotSet, Device("マイク (USB Microphone)"), Device("ヘッドセット マイク (INZONE Buds - Chat)")],
-            model.SpeakerCapture.Choices);
-        Assert.Equal(NotSet, Selected(model.SpeakerCapture));
+            Shape([NotSet, Device("マイク (USB Microphone)"), Device("ヘッドセット マイク (INZONE Buds - Chat)")]),
+            Shape(model.SpeakerCapture.Choices));
+        Assert.Equal(DeviceChoiceKind.NotSet, Selected(model.SpeakerCapture).Kind);
     }
 
     [Fact]
@@ -85,13 +98,14 @@ public sealed class SettingsFormModelTests
         var model = SettingsFormModel.Create(Current with { BudsInputDevice = "マイク (Old Buds)" }, Playback, Capture);
 
         Assert.Equal(
+            Shape(
             [
-                new DeviceChoice("マイク (Old Buds)（未接続）", "マイク (Old Buds)", DeviceChoiceKind.NotConnected),
+                new DeviceChoice("", "マイク (Old Buds)", DeviceChoiceKind.NotConnected),
                 NotSet,
                 Device("マイク (USB Microphone)"),
                 Device("ヘッドセット マイク (INZONE Buds - Chat)"),
-            ],
-            model.BudsCapture.Choices);
+            ]),
+            Shape(model.BudsCapture.Choices));
         Assert.Equal(0, model.BudsCapture.SelectedIndex);
     }
 
@@ -108,12 +122,13 @@ public sealed class SettingsFormModelTests
             model.BudsPlayback.Choices);
         Assert.Equal(0, model.BudsPlayback.SelectedIndex);
         Assert.Equal(
+            Shape(
             [
-                new DeviceChoice("ヘッドセット マイク (INZONE Buds - Chat)", "ヘッドセット マイク (INZONE Buds - Chat)", DeviceChoiceKind.Unlisted),
+                new DeviceChoice("", "ヘッドセット マイク (INZONE Buds - Chat)", DeviceChoiceKind.Unlisted),
                 NotSet,
-            ],
-            model.BudsCapture.Choices);
-        Assert.Equal([NotSet], model.SpeakerCapture.Choices);
+            ]),
+            Shape(model.BudsCapture.Choices));
+        Assert.Equal(Shape([NotSet]), Shape(model.SpeakerCapture.Choices));
         Assert.Equal(0, model.SpeakerCapture.SelectedIndex);
         Assert.Equal(
             ["再生デバイスの一覧を取得できません: E_FAIL", "録音デバイスの一覧を取得できません: E_ACCESSDENIED"],

@@ -42,7 +42,6 @@ public class AudioSwitcherTests
         var outcome = SwitcherFor(session).SwitchTo(DeviceFlow.Playback, BudsName);
 
         Assert.Equal(SwitchResult.Switched, outcome.Result);
-        Assert.Equal($"既定の再生デバイスを切り替えました: {BudsName}", outcome.Message);
         Assert.Equal(["id-buds"], session.Playback.SetDefaultCalls);
     }
 
@@ -56,7 +55,6 @@ public class AudioSwitcherTests
         var outcome = SwitcherFor(session).SwitchTo(DeviceFlow.Playback, BudsName);
 
         Assert.Equal(SwitchResult.AlreadyDefault, outcome.Result);
-        Assert.Equal($"既に既定の再生デバイスです: {BudsName}", outcome.Message);
         Assert.Empty(session.Playback.SetDefaultCalls);
     }
 
@@ -114,7 +112,7 @@ public class AudioSwitcherTests
         var outcome = SwitcherFor(session).SwitchTo(DeviceFlow.Playback, "存在しないデバイス");
 
         Assert.Equal(SwitchResult.DeviceNotFound, outcome.Result);
-        Assert.Contains("存在しないデバイス", outcome.Message);
+        // 文言は ja-JP のまま、再生・録音それぞれ 1 件だけ比べる
         Assert.Equal("再生デバイスが見つかりません: 存在しないデバイス", outcome.Message);
         Assert.Empty(session.Playback.SetDefaultCalls);
     }
@@ -131,7 +129,7 @@ public class AudioSwitcherTests
         Assert.Null(ex);
         Assert.NotNull(outcome);
         Assert.Equal(SwitchResult.Unavailable, outcome.Result);
-        Assert.Equal("音声デバイスを操作できません。切り替えを見送ります: simulated open failure", outcome.Message);
+        Assert.Contains("simulated open failure", outcome.Message);
     }
 
     [Fact]
@@ -147,7 +145,6 @@ public class AudioSwitcherTests
         Assert.NotNull(outcome);
         Assert.Equal(SwitchResult.Failed, outcome.Result);
         Assert.Contains("simulated device failure", outcome.Message);
-        Assert.Equal($"切り替えに失敗しました ({BudsName}): simulated device failure", outcome.Message);
         Assert.Equal(["id-buds"], session.Playback.SetDefaultCalls);
     }
 
@@ -188,7 +185,7 @@ public class AudioSwitcherTests
         Assert.Null(ex);
         Assert.NotNull(outcome);
         Assert.Equal(SwitchResult.Failed, outcome.Result);
-        Assert.Equal($"切り替えに失敗しました ({BudsName}): simulated list failure", outcome.Message);
+        Assert.Contains("simulated list failure", outcome.Message);
         Assert.Empty(session.Playback.SetDefaultCalls);
     }
 
@@ -311,7 +308,6 @@ public class AudioSwitcherTests
         var outcome = SwitcherFor(session).SwitchTo(DeviceFlow.Capture, BudsMicName);
 
         Assert.Equal(SwitchResult.Switched, outcome.Result);
-        Assert.Equal($"既定の録音デバイスを切り替えました: {BudsMicName}", outcome.Message);
         Assert.Equal(["id-buds-mic"], session.Capture.SetDefaultCalls);
         Assert.Empty(session.Playback.SetDefaultCalls);
     }
@@ -324,7 +320,6 @@ public class AudioSwitcherTests
         var outcome = SwitcherFor(session).SwitchTo(DeviceFlow.Capture, UsbMicName);
 
         Assert.Equal(SwitchResult.AlreadyDefault, outcome.Result);
-        Assert.Equal($"既に既定の録音デバイスです: {UsbMicName}", outcome.Message);
         Assert.Empty(session.Capture.SetDefaultCalls);
     }
 
@@ -351,7 +346,7 @@ public class AudioSwitcherTests
         Assert.Null(ex);
         Assert.NotNull(outcome);
         Assert.Equal(SwitchResult.Unavailable, outcome.Result);
-        Assert.Equal("音声デバイスを操作できません。録音の切り替えを見送ります: simulated open failure", outcome.Message);
+        Assert.Contains("simulated open failure", outcome.Message);
     }
 
     [Fact]
@@ -366,7 +361,7 @@ public class AudioSwitcherTests
         Assert.Null(ex);
         Assert.NotNull(outcome);
         Assert.Equal(SwitchResult.Failed, outcome.Result);
-        Assert.Equal($"録音の切り替えに失敗しました ({BudsMicName}): simulated device failure", outcome.Message);
+        Assert.Contains("simulated device failure", outcome.Message);
         Assert.Equal(["id-buds-mic"], session.Capture.SetDefaultCalls);
     }
 
@@ -379,7 +374,7 @@ public class AudioSwitcherTests
         var outcome = SwitcherFor(session).SwitchTo(DeviceFlow.Capture, BudsMicName);
 
         Assert.Equal(SwitchResult.Failed, outcome.Result);
-        Assert.Equal($"録音の切り替えに失敗しました ({BudsMicName}): simulated list failure", outcome.Message);
+        Assert.Contains("simulated list failure", outcome.Message);
         Assert.Empty(session.Capture.SetDefaultCalls);
     }
 

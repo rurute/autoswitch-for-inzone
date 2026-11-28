@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
@@ -62,7 +63,7 @@ public static class SettingsFileEditor
 
         if (string.IsNullOrWhiteSpace(values.BudsDevice) || string.IsNullOrWhiteSpace(values.SpeakerDevice))
         {
-            return SettingsSaveResult.Failure("再生デバイスが選ばれていません。");
+            return SettingsSaveResult.Failure(Strings.SettingsFileEditor_NoPlaybackDevice);
         }
 
         JsonDocument document;
@@ -88,10 +89,10 @@ public static class SettingsFileEditor
             }
             catch (Exception ex)
             {
-                var error = $"config.json を書き込めません: {ex.Message}";
+                var error = string.Format(CultureInfo.CurrentCulture, Strings.SettingsFileEditor_WriteFailed, ex.Message);
                 if (!TryDeleteTemp(tempPath))
                 {
-                    error += $" 一時ファイルが残っています: {tempPath}";
+                    error += string.Format(CultureInfo.CurrentCulture, Strings.SettingsFileEditor_TempFileLeft, tempPath);
                 }
                 return SettingsSaveResult.Failure(error);
             }
@@ -102,7 +103,7 @@ public static class SettingsFileEditor
     {
         if (!File.Exists(path))
         {
-            throw new SettingsFileException($"config.json が見つかりません: {path}");
+            throw new SettingsFileException(string.Format(CultureInfo.CurrentCulture, Strings.SettingsFileEditor_NotFound, path));
         }
 
         string text;
@@ -112,7 +113,7 @@ public static class SettingsFileEditor
         }
         catch (Exception ex)
         {
-            throw new SettingsFileException($"config.json を読めません: {ex.Message}");
+            throw new SettingsFileException(string.Format(CultureInfo.CurrentCulture, Strings.SettingsFileEditor_ReadFailed, ex.Message));
         }
 
         JsonDocument document;
@@ -123,13 +124,13 @@ public static class SettingsFileEditor
         }
         catch (Exception ex)
         {
-            throw new SettingsFileException($"config.json を解析できません: {ex.Message}");
+            throw new SettingsFileException(string.Format(CultureInfo.CurrentCulture, Strings.SettingsFileEditor_ParseFailed, ex.Message));
         }
 
         if (document.RootElement.ValueKind != JsonValueKind.Object)
         {
             document.Dispose();
-            throw new SettingsFileException("config.json のルートがオブジェクトではありません。");
+            throw new SettingsFileException(Strings.SettingsFileEditor_RootNotObject);
         }
         return document;
     }
@@ -200,7 +201,7 @@ public static class SettingsFileEditor
                 writer.WriteBoolean(key, values.ShowTaskbarBattery);
                 break;
             default:
-                throw new ArgumentOutOfRangeException(nameof(key), key, "7項目のキーではありません。");
+                throw new ArgumentOutOfRangeException(nameof(key), key, "Not one of the seven setting keys.");
         }
     }
 

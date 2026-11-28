@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace AutoSwitch.Core;
 
 /// <summary>音声デバイスの流れ。Playback = 再生、Capture = 録音。</summary>
@@ -47,7 +49,7 @@ public sealed class AudioSwitcher : IAudioSwitcher
         // 範囲外の値はプログラムの誤りなので、結果に変換せず例外にする
         if (!Enum.IsDefined(flow))
         {
-            throw new ArgumentOutOfRangeException(nameof(flow), flow, "未知の DeviceFlow です。");
+            throw new ArgumentOutOfRangeException(nameof(flow), flow, "Unknown DeviceFlow.");
         }
 
         IAudioSession session;
@@ -59,8 +61,8 @@ public sealed class AudioSwitcher : IAudioSwitcher
         {
             // 旧版の ModuleUnavailable に相当する
             var message = flow == DeviceFlow.Playback
-                ? $"音声デバイスを操作できません。切り替えを見送ります: {ex.Message}"
-                : $"音声デバイスを操作できません。録音の切り替えを見送ります: {ex.Message}";
+                ? string.Format(CultureInfo.CurrentCulture, Strings.AudioSwitcher_UnavailablePlayback, ex.Message)
+                : string.Format(CultureInfo.CurrentCulture, Strings.AudioSwitcher_UnavailableCapture, ex.Message);
             return new SwitchOutcome(SwitchResult.Unavailable, message);
         }
 
@@ -82,7 +84,7 @@ public sealed class AudioSwitcher : IAudioSwitcher
 
     private static SwitchOutcome SwitchCore(IAudioSession session, DeviceFlow flow, string deviceName)
     {
-        var kind = flow == DeviceFlow.Playback ? "再生" : "録音";
+        var playback = flow == DeviceFlow.Playback;
 
         // 3ロールとも既に目的のデバイスなら何もしない。1ロールでも違えば3ロールとも変更し直す（Issue rurute/inzone-auto-switch#14）。
         // 取得に失敗した場合は判定せずに先へ進む
@@ -91,7 +93,7 @@ public sealed class AudioSwitcher : IAudioSwitcher
             var defaults = session.GetDefaults(flow);
             if (defaults.Count > 0 && defaults.All(d => d is not null && NameEquals(d.Name, deviceName)))
             {
-                return new SwitchOutcome(SwitchResult.AlreadyDefault, $"既に既定の{kind}デバイスです: {deviceName}");
+                return new SwitchOutcome(SwitchResult.AlreadyDefault, string.Format(CultureInfo.CurrentCulture, playback ? Strings.AudioSwitcher_AlreadyDefaultPlayback : Strings.AudioSwitcher_AlreadyDefaultCapture, deviceName));
             }
         }
         catch (Exception)
@@ -104,17 +106,17 @@ public sealed class AudioSwitcher : IAudioSwitcher
             var target = session.GetDevices(flow).FirstOrDefault(d => NameEquals(d.Name, deviceName));
             if (target is null)
             {
-                return new SwitchOutcome(SwitchResult.DeviceNotFound, $"{kind}デバイスが見つかりません: {deviceName}");
+                return new SwitchOutcome(SwitchResult.DeviceNotFound, string.Format(CultureInfo.CurrentCulture, playback ? Strings.AudioSwitcher_NotFoundPlayback : Strings.AudioSwitcher_NotFoundCapture, deviceName));
             }
 
             session.SetDefault(flow, target.Id);
-            return new SwitchOutcome(SwitchResult.Switched, $"既定の{kind}デバイスを切り替えました: {deviceName}");
+            return new SwitchOutcome(SwitchResult.Switched, string.Format(CultureInfo.CurrentCulture, playback ? Strings.AudioSwitcher_SwitchedPlayback : Strings.AudioSwitcher_SwitchedCapture, deviceName));
         }
         catch (Exception ex)
         {
-            var message = flow == DeviceFlow.Playback
-                ? $"切り替えに失敗しました ({deviceName}): {ex.Message}"
-                : $"録音の切り替えに失敗しました ({deviceName}): {ex.Message}";
+            var message = playback
+                ? string.Format(CultureInfo.CurrentCulture, Strings.AudioSwitcher_FailedPlayback, deviceName, ex.Message)
+                : string.Format(CultureInfo.CurrentCulture, Strings.AudioSwitcher_FailedCapture, deviceName, ex.Message);
             return new SwitchOutcome(SwitchResult.Failed, message);
         }
     }

@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace AutoSwitch.Core;
 
 public enum LogLevel { Debug, Info, Warn, Error }
@@ -31,10 +33,10 @@ public sealed record AppSettings(
 
     /// <summary>起動時のログに出す、録音の切り替え先の要約。未設定の向きは「（未設定）」</summary>
     public string DescribeCaptureSwitching() =>
-        $"録音の切り替え: 接続時={DescribeTarget(BudsInputDevice)} / 切断時={DescribeTarget(SpeakerInputDevice)}";
+        string.Format(CultureInfo.CurrentCulture, Strings.AppSettings_CaptureSwitching, DescribeTarget(BudsInputDevice), DescribeTarget(SpeakerInputDevice));
 
     private static string DescribeTarget(string deviceName) =>
-        string.IsNullOrWhiteSpace(deviceName) ? "（未設定）" : deviceName;
+        string.IsNullOrWhiteSpace(deviceName) ? Strings.Common_NotSet : deviceName;
 
     internal static readonly (int Min, int Max) PollIntervalSecondsRange = (1, 60);
     internal static readonly (int Min, int Max) IdlePollIntervalSecondsRange = (1, 300);

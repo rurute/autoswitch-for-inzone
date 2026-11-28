@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 
 namespace AutoSwitch.Core;
 
@@ -221,7 +222,7 @@ public static class MonitorLoop
                 // tick も待機も原則として例外を投げない設計だが、万一漏れても常駐を止めない。
                 // 固定 5 秒待つのは、待機自体が失敗し続けた場合に高頻度ループへ落ちないため。
                 // 同じ理由で、変更通知で起こされてもこの待機は打ち切らない
-                logger.Write(LogLevel.Error, $"予期しない例外が発生しました: {ex.Message}");
+                logger.Write(LogLevel.Error, string.Format(CultureInfo.CurrentCulture, Strings.MonitorLoop_UnexpectedException, ex.Message));
                 useIdleDelay = true;
                 try
                 {

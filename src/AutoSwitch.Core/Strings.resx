@@ -5,4 +5,54 @@
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="FileLogger_Suppressed" xml:space="preserve"><value>(Suppressed {0} identical messages)</value></data>
+  <data name="AudioSwitcher_UnavailablePlayback" xml:space="preserve"><value>Cannot access the audio devices. Skipping the switch: {0}</value></data>
+  <data name="AudioSwitcher_UnavailableCapture" xml:space="preserve"><value>Cannot access the audio devices. Skipping the recording switch: {0}</value></data>
+  <data name="AudioSwitcher_AlreadyDefaultPlayback" xml:space="preserve"><value>Already the default playback device: {0}</value></data>
+  <data name="AudioSwitcher_AlreadyDefaultCapture" xml:space="preserve"><value>Already the default recording device: {0}</value></data>
+  <data name="AudioSwitcher_NotFoundPlayback" xml:space="preserve"><value>Playback device not found: {0}</value></data>
+  <data name="AudioSwitcher_NotFoundCapture" xml:space="preserve"><value>Recording device not found: {0}</value></data>
+  <data name="AudioSwitcher_SwitchedPlayback" xml:space="preserve"><value>Switched the default playback device: {0}</value></data>
+  <data name="AudioSwitcher_SwitchedCapture" xml:space="preserve"><value>Switched the default recording device: {0}</value></data>
+  <data name="AudioSwitcher_FailedPlayback" xml:space="preserve"><value>Failed to switch ({0}): {1}</value></data>
+  <data name="AudioSwitcher_FailedCapture" xml:space="preserve"><value>Failed to switch the recording device ({0}): {1}</value></data>
+  <data name="SettingsFileEditor_NoPlaybackDevice" xml:space="preserve"><value>No playback device is selected.</value></data>
+  <data name="SettingsFileEditor_WriteFailed" xml:space="preserve"><value>Cannot write config.json: {0}</value></data>
+  <data name="SettingsFileEditor_TempFileLeft" xml:space="preserve"><value> A temporary file was left behind: {0}</value></data>
+  <data name="SettingsFileEditor_NotFound" xml:space="preserve"><value>config.json not found: {0}</value></data>
+  <data name="SettingsFileEditor_ReadFailed" xml:space="preserve"><value>Cannot read config.json: {0}</value></data>
+  <data name="SettingsFileEditor_ParseFailed" xml:space="preserve"><value>Cannot parse config.json: {0}</value></data>
+  <data name="SettingsFileEditor_RootNotObject" xml:space="preserve"><value>The root of config.json is not an object.</value></data>
+  <data name="SettingsLoader_NotFound" xml:space="preserve"><value>config.json not found: {0}. Using default settings.</value></data>
+  <data name="SettingsLoader_RootNotObject" xml:space="preserve"><value>The JSON root is not an object</value></data>
+  <data name="SettingsLoader_ParseFailed" xml:space="preserve"><value>Cannot parse config.json: {0}. Using default settings.</value></data>
+  <data name="SettingsLoader_InvalidLogLevel" xml:space="preserve"><value>Invalid logLevel: {0}. Using the default {1}.</value></data>
+  <data name="SettingsLoader_UnknownKey" xml:space="preserve"><value>Ignoring unknown setting: {0}</value></data>
+  <data name="SettingsLoader_NotNonEmptyString" xml:space="preserve"><value>{0} must be a non-empty string. Using the default.</value></data>
+  <data name="SettingsLoader_NotString" xml:space="preserve"><value>{0} must be a string. Treating it as not set.</value></data>
+  <data name="SettingsLoader_NotBool" xml:space="preserve"><value>{0} must be true or false. Using the default {1}.</value></data>
+  <data name="SettingsLoader_NotInt" xml:space="preserve"><value>{0} must be an integer. Using the default {1}.</value></data>
+  <data name="SettingsLoader_OutOfRange" xml:space="preserve"><value>{0} must be between {1} and {2}. Using the default {3}.</value></data>
+  <data name="Common_NotSet" xml:space="preserve"><value>(not set)</value></data>
+  <data name="SettingsFormModel_NotConnected" xml:space="preserve"><value>{0} (not connected)</value></data>
+  <data name="SettingsFormModel_PlaybackListUnavailable" xml:space="preserve"><value>Cannot get the list of playback devices: {0}</value></data>
+  <data name="SettingsFormModel_CaptureListUnavailable" xml:space="preserve"><value>Cannot get the list of recording devices: {0}</value></data>
+  <data name="SwitchSettings_Saved" xml:space="preserve"><value>Saved from the settings window: on connect playback={0} recording={1} / on disconnect playback={2} recording={3} / switchOnConnect={4} switchOnDisconnect={5} showTaskbarBattery={6}</value></data>
+  <data name="AppSettings_CaptureSwitching" xml:space="preserve"><value>Recording switch: on connect={0} / on disconnect={1}</value></data>
+  <data name="MonitorLoop_UnexpectedException" xml:space="preserve"><value>Unexpected exception: {0}</value></data>
+  <data name="AutoSwitchEngine_StateChangedHandlerFailed" xml:space="preserve"><value>Unexpected exception in the state-change notification: {0}</value></data>
+  <data name="AutoSwitchEngine_LongGap" xml:space="preserve"><value>Detected a long gap (treating it as resume from sleep). Returning to the normal polling interval.</value></data>
+  <data name="AutoSwitchEngine_DongleUnreadable" xml:space="preserve"><value>Cannot read the INZONE Buds dongle. Retrying every {0} seconds: {1}</value></data>
+  <data name="AutoSwitchEngine_DongleReadable" xml:space="preserve"><value>The INZONE Buds dongle is readable again.</value></data>
+  <data name="AutoSwitchEngine_ExitRequestedNoSwitch" xml:space="preserve"><value>Exit requested; not switching.</value></data>
+  <data name="AutoSwitchEngine_StartupSyncDisabled" xml:space="preserve"><value>Current state is {0}. Not switching because startupSyncMaxAgeMinutes is 0.</value></data>
+  <data name="AutoSwitchEngine_StateDetermined" xml:space="preserve"><value>Current state is {0}.</value></data>
+  <data name="AutoSwitchEngine_StateUnchanged" xml:space="preserve"><value>State is still {0}. Not switching.</value></data>
+  <data name="AutoSwitchEngine_TransitionDetected" xml:space="preserve"><value>State change detected: {0}</value></data>
+  <data name="AutoSwitchEngine_QueryStartedHandlerFailed" xml:space="preserve"><value>Unexpected exception in the query-started notification: {0}</value></data>
+  <data name="AutoSwitchEngine_DongleQuery" xml:space="preserve"><value>Dongle query: {0}</value></data>
+  <data name="AutoSwitchEngine_QueryCompletedHandlerFailed" xml:space="preserve"><value>Unexpected exception in the query-completed notification: {0}</value></data>
+  <data name="AutoSwitchEngine_BatteryHandlerFailed" xml:space="preserve"><value>Unexpected exception in the battery notification: {0}</value></data>
+  <data name="AutoSwitchEngine_SwitchOnConnectOff" xml:space="preserve"><value>Not switching because switchOnConnect is false.</value></data>
+  <data name="AutoSwitchEngine_SwitchOnDisconnectOff" xml:space="preserve"><value>Not switching because switchOnDisconnect is false.</value></data>
+  <data name="AutoSwitchEngine_ExitRequestedNoCapture" xml:space="preserve"><value>Exit requested; not switching the recording device.</value></data>
 </root>
