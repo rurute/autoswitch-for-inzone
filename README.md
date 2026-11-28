@@ -12,6 +12,7 @@ This app asks the Buds' USB dongle directly whether the Buds are connected, and 
 ```
 Take the Buds out of the case          -> default playback device = Speakers (INZONE Buds - Game)
 Put the Buds back in the case, close it -> default playback device = Speakers (Realtek(R) Audio)
+(The device names are examples; you choose them in the settings window.)
 ```
 
 The Buds count as connected if at least one earbud is worn. After you close the case, switching takes about 3 seconds (5 seconds at most).

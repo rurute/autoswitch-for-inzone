@@ -212,7 +212,8 @@ public sealed class HidDongleTransport : IBudsTransport
             ref hidGuid, null, IntPtr.Zero, HidNative.DIGCF_PRESENT | HidNative.DIGCF_DEVICEINTERFACE);
         if (deviceInfoSet == HidNative.InvalidHandleValue)
         {
-            error = string.Format(CultureInfo.CurrentCulture, Strings.HidDongleTransport_EnumerateFailed, Marshal.GetLastWin32Error());
+            var code = Marshal.GetLastWin32Error();
+            error = string.Format(CultureInfo.CurrentCulture, Strings.HidDongleTransport_EnumerateFailed, code);
             return false;
         }
 

@@ -298,6 +298,7 @@ public sealed class SettingsFileEditorTests : IDisposable
 
         Assert.False(result.Succeeded);
         Assert.NotEmpty(result.Error!);
+        Assert.DoesNotContain(TempPath, result.Error);
         Assert.Equal(before, ReadBytes());
         Assert.False(File.Exists(TempPath));
     }

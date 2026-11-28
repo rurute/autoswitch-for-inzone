@@ -28,7 +28,7 @@
   <data name="Tray_UnknownDetail" xml:space="preserve"><value>Details unknown</value></data>
   <data name="Tray_SaveFailedLog" xml:space="preserve"><value>Cannot save settings: {0}</value></data>
   <data name="Tray_OpenItemFailedLog" xml:space="preserve"><value>Cannot open the {0}: {1}</value></data>
-  <data name="Tray_OpenFailedMessage" xml:space="preserve"><value>Cannot open it.</value></data>
+  <data name="Tray_OpenFailedMessage" xml:space="preserve"><value>Cannot open the following item.</value></data>
   <data name="SettingsForm_Title" xml:space="preserve"><value>AutoSwitch for INZONE Settings</value></data>
   <data name="SettingsForm_SwitchOnConnect" xml:space="preserve"><value>Switch on &amp;connect</value></data>
   <data name="SettingsForm_SwitchOnDisconnect" xml:space="preserve"><value>Switch on &amp;disconnect</value></data>

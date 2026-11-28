@@ -1173,13 +1173,15 @@ public sealed class AutoSwitchEngineTests
     public void RequestedResyncWhileUnavailableSwitchesOnRecovery()
     {
         _settings = _settings with { StartupSyncMaxAgeMinutes = 0 };
-        Results(Unavailable, Connected);
+        Results(Unavailable, Unavailable, Connected);
         var engine = CreateEngine();
         engine.StartupSync();
         engine.RequestResync();
 
         engine.Tick();
+        Assert.Empty(_switcher.Calls);
 
+        engine.Tick();
         Assert.Equal(["BUDS"], _switcher.Calls);
     }
 
@@ -1195,6 +1197,7 @@ public sealed class AutoSwitchEngineTests
         engine.Tick();
 
         Assert.Empty(_switcher.Calls);
+        Assert.Contains((LogLevel.Info, "switchOnConnect が false のため切り替えません。"), _logger.Entries);
     }
 
     [Fact]
