@@ -67,6 +67,10 @@ internal static class Program
             {
                 logger.Write(LogLevel.Warn, warning);
             }
+            if (!settings.PlaybackTargetsConfigured)
+            {
+                logger.Write(LogLevel.Warn, Strings.Program_PlaybackNotConfigured);
+            }
 
             logger.Write(LogLevel.Info, string.Format(CultureInfo.CurrentCulture, Strings.Program_Starting, AppVersion.ForLog(AppVersion.Current)));
             logger.Write(LogLevel.Info, Strings.Program_Monitoring);

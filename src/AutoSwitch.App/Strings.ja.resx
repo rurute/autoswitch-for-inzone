@@ -47,6 +47,7 @@
   <data name="Program_CreateDefaultFailed" xml:space="preserve"><value>既定値の設定ファイルを作成できません: {0}</value></data>
   <data name="Program_DefaultCreated" xml:space="preserve"><value>既定値の設定ファイルを作成しました。</value></data>
   <data name="Program_Starting" xml:space="preserve"><value>AutoSwitch for INZONE {0} を開始します。</value></data>
+  <data name="Program_PlaybackNotConfigured" xml:space="preserve"><value>再生デバイスが未設定のため切り替えません。設定画面で選んでください。</value></data>
   <data name="Program_Monitoring" xml:space="preserve"><value>監視対象: INZONE Buds の USB ドングル（054c:0ec2）</value></data>
   <data name="Program_ShutdownUnconfirmed" xml:space="preserve"><value>終了処理で監視の停止を確認できませんでした。</value></data>
   <data name="Program_Exiting" xml:space="preserve"><value>AutoSwitch for INZONE を終了します。</value></data>

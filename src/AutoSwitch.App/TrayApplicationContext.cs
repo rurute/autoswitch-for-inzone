@@ -87,6 +87,12 @@ internal sealed class TrayApplicationContext : ApplicationContext
 
             _runner = new MonitorRunner(engine, settings, logger, transport);
             _runner.Start();
+
+            // 再生デバイスが未設定なら、メッセージループが回ってから設定画面を 1 回だけ開く（閉じても開き直さない）
+            if (!settings.PlaybackTargetsConfigured)
+            {
+                _marshaller.BeginInvoke(OpenSettings);
+            }
         }
         catch
         {
