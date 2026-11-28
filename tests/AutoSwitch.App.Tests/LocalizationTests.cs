@@ -44,6 +44,13 @@ public class LocalizationTests
     }
 
     [Fact]
+    public void HidNotFoundMessageIsEnglishUnderEnglishCulture()
+    {
+        using var _ = new CultureScope("en-US");
+        Assert.Equal("INZONE Buds dongle not found", AutoSwitch.Hid.HidDongleTransport.NotFoundMessage);
+    }
+
+    [Fact]
     public void HidResourcesAreAligned()
         => AssertResourcesAligned(new ResourceManager("AutoSwitch.Hid.Strings", typeof(AutoSwitch.Hid.HidDongleTransport).Assembly), "ja");
 

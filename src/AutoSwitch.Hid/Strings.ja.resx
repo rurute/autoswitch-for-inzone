@@ -4,4 +4,15 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="HidDongleTransport_NotFound" xml:space="preserve"><value>INZONE Buds のドングルが見つかりません</value></data>
+  <data name="HidDongleTransport_Disposed" xml:space="preserve"><value>ドングルの接続は破棄済みです</value></data>
+  <data name="HidDongleTransport_NotOpen" xml:space="preserve"><value>ドングルを開いていません</value></data>
+  <data name="HidDongleTransport_ClosedDuringWrite" xml:space="preserve"><value>ドングルへの書き込みの途中で閉じられました</value></data>
+  <data name="HidDongleTransport_ReadStopped" xml:space="preserve"><value>ドングルからの読み取りが止まりました</value></data>
+  <data name="HidDongleTransport_ReadFailed" xml:space="preserve"><value>ドングルからの読み取りに失敗しました: {0}</value></data>
+  <data name="HidDongleTransport_ReadZeroBytes" xml:space="preserve"><value>ドングルからの読み取りが 0 バイトで終わりました</value></data>
+  <data name="HidDongleTransport_EnumerateFailed" xml:space="preserve"><value>HID 機器を列挙できません（Win32 エラー {0}）</value></data>
+  <data name="HidDongleTransport_OpenFailedForRead" xml:space="preserve"><value>INZONE Buds のドングルを読み取り用に開けません（Win32 エラー {0}: {1}）</value></data>
+  <data name="HidDongleTransport_OpenFailedForWrite" xml:space="preserve"><value>INZONE Buds のドングルを書き込み用に開けません（Win32 エラー {0}: {1}）</value></data>
+  <data name="HidDongleTransport_OpenFailed" xml:space="preserve"><value>INZONE Buds のドングルを開けません: {0}</value></data>
 </root>

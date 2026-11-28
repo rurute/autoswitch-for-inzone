@@ -4,4 +4,15 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="HidDongleTransport_NotFound" xml:space="preserve"><value>INZONE Buds dongle not found</value></data>
+  <data name="HidDongleTransport_Disposed" xml:space="preserve"><value>The dongle connection has been disposed.</value></data>
+  <data name="HidDongleTransport_NotOpen" xml:space="preserve"><value>The dongle is not open.</value></data>
+  <data name="HidDongleTransport_ClosedDuringWrite" xml:space="preserve"><value>The dongle was closed while writing.</value></data>
+  <data name="HidDongleTransport_ReadStopped" xml:space="preserve"><value>Reading from the dongle stopped.</value></data>
+  <data name="HidDongleTransport_ReadFailed" xml:space="preserve"><value>Failed to read from the dongle: {0}</value></data>
+  <data name="HidDongleTransport_ReadZeroBytes" xml:space="preserve"><value>Reading from the dongle ended with 0 bytes.</value></data>
+  <data name="HidDongleTransport_EnumerateFailed" xml:space="preserve"><value>Cannot enumerate HID devices (Win32 error {0}).</value></data>
+  <data name="HidDongleTransport_OpenFailedForRead" xml:space="preserve"><value>Cannot open the INZONE Buds dongle for reading (Win32 error {0}: {1})</value></data>
+  <data name="HidDongleTransport_OpenFailedForWrite" xml:space="preserve"><value>Cannot open the INZONE Buds dongle for writing (Win32 error {0}: {1})</value></data>
+  <data name="HidDongleTransport_OpenFailed" xml:space="preserve"><value>Cannot open the INZONE Buds dongle: {0}</value></data>
 </root>
