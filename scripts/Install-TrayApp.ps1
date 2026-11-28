@@ -16,6 +16,31 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+# 利用者向けの出力は、Windows の表示言語が日本語なら日本語、それ以外は英語にする
+$ja = $PSUICulture -like 'ja*'
+$msg = if ($ja) {
+    @{
+        Target    = '配置先: {0}'
+        Running   = 'AutoSwitch.App が実行中です。トレイメニューの「終了」で終わらせてから実行してください。'
+        PubFailed = 'dotnet publish が失敗しました (終了コード {0})'
+        DeployErr = '配置に失敗しました: {0} がありません'
+        Deployed  = '配置しました: {0}'
+        Autostart = '自動起動はトレイメニューの「Windows ログオン時の自動起動」で ON/OFF します。'
+        Untouched = '設定ファイルとログには触れていません。'
+    }
+}
+else {
+    @{
+        Target    = 'Install target: {0}'
+        Running   = 'AutoSwitch.App is running. Close it with "Exit" in the tray menu, then run this script again.'
+        PubFailed = 'dotnet publish failed (exit code {0})'
+        DeployErr = 'Installation failed: {0} was not found'
+        Deployed  = 'Installed: {0}'
+        Autostart = 'Turn start-at-logon on or off with "Start at Windows logon" in the tray menu.'
+        Untouched = 'The config file and logs were not touched.'
+    }
+}
+
 $scriptsDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $repoRoot = Split-Path -Parent $scriptsDir
 if ([string]::IsNullOrWhiteSpace($InstallRoot)) {
@@ -23,12 +48,12 @@ if ([string]::IsNullOrWhiteSpace($InstallRoot)) {
 }
 $binDir = Join-Path $InstallRoot 'bin'
 
-Write-Host "配置先: $binDir"
+Write-Host ($msg.Target -f $binDir)
 
 # --- 1) 実行中なら中断する ------------------------------------------------
 # 強制終了はトレイ版の終了経路（監視の停止、アイコンと Mutex の解放）を飛ばすため行わない
 if (Get-Process -Name 'AutoSwitch.App' -ErrorAction SilentlyContinue) {
-    throw 'AutoSwitch.App が実行中です。トレイメニューの「終了」で終わらせてから実行してください。'
+    throw $msg.Running
 }
 
 # --- 2) publish する ------------------------------------------------------
@@ -37,7 +62,7 @@ try {
     $project = Join-Path $repoRoot 'src\AutoSwitch.App\AutoSwitch.App.csproj'
     & dotnet publish $project -c $Configuration --output $staging
     if ($LASTEXITCODE -ne 0) {
-        throw "dotnet publish が失敗しました (終了コード $LASTEXITCODE)"
+        throw ($msg.PubFailed -f $LASTEXITCODE)
     }
 
     # --- 3) 配置する ------------------------------------------------------
@@ -57,9 +82,9 @@ finally {
 
 $exePath = Join-Path $binDir 'AutoSwitch.App.exe'
 if (-not (Test-Path -LiteralPath $exePath)) {
-    throw "配置に失敗しました: $exePath がありません"
+    throw ($msg.DeployErr -f $exePath)
 }
 
-Write-Host "配置しました: $exePath"
-Write-Host '自動起動はトレイメニューの「Windows ログオン時の自動起動」で ON/OFF します。'
-Write-Host '設定ファイルとログには触れていません。'
+Write-Host ($msg.Deployed -f $exePath)
+Write-Host $msg.Autostart
+Write-Host $msg.Untouched
