@@ -86,7 +86,7 @@ public sealed class FileLogger : IAppLogger
             if (_suppressedCount > 0)
             {
                 // 最小レベルに関係なく Info で書く（旧版と同じ）
-                text.Append(FormatLine(LogLevel.Info, $"(同一メッセージを {_suppressedCount} 回抑制)")).Append(NewLine);
+                text.Append(FormatLine(LogLevel.Info, string.Format(CultureInfo.CurrentCulture, Strings.FileLogger_Suppressed, _suppressedCount))).Append(NewLine);
                 _suppressedCount = 0;
             }
             text.Append(FormatLine(level, message)).Append(NewLine);

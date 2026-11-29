@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.Win32;
 
 namespace AutoSwitch.App;
@@ -26,12 +27,12 @@ internal sealed class AutoStartRegistration
     {
         if (string.IsNullOrWhiteSpace(exePath))
         {
-            throw new ArgumentException("exePath が空です。", nameof(exePath));
+            throw new ArgumentException("exePath is empty.", nameof(exePath));
         }
 
         if (string.IsNullOrWhiteSpace(keyPath))
         {
-            throw new ArgumentException("keyPath が空です。", nameof(keyPath));
+            throw new ArgumentException("keyPath is empty.", nameof(keyPath));
         }
 
         _exePath = exePath;
@@ -55,7 +56,7 @@ internal sealed class AutoStartRegistration
     public void Enable()
     {
         using var key = Registry.CurrentUser.CreateSubKey(KeyPath, writable: true)
-            ?? throw new InvalidOperationException($@"レジストリキーを開けません: HKCU\{KeyPath}");
+            ?? throw new InvalidOperationException(string.Format(CultureInfo.CurrentCulture, Strings.AutoStartRegistration_OpenKeyFailed, KeyPath));
         key.SetValue(ValueName, CommandLine, RegistryValueKind.String);
     }
 

@@ -747,6 +747,31 @@ public sealed class AutoSwitchEngineTests
         Assert.Contains((LogLevel.Info, "Capture Switched: BUDS_MIC"), _logger.Entries);
     }
 
+    [Fact]
+    public void EmptyPlaybackTargetSkipsPlaybackButSwitchesCapture()
+    {
+        _settings = _settings with { BudsDevice = "", BudsInputDevice = "Mic (Buds)" };
+        var engine = StartedEngine();
+        Results(Connected);
+
+        engine.Tick();
+
+        Assert.Equal([(DeviceFlow.Capture, "Mic (Buds)")], _switcher.FlowCalls);
+        Assert.Single(_logger.Entries, e => e.Level == LogLevel.Info && e.Message == "再生デバイスが未設定のため、再生を切り替えません。");
+    }
+
+    [Fact]
+    public void EmptyPlaybackAndCaptureDoNothing()
+    {
+        _settings = _settings with { BudsDevice = "", BudsInputDevice = "" };
+        var engine = StartedEngine();
+        Results(Connected);
+
+        engine.Tick();
+
+        Assert.Empty(_switcher.FlowCalls);
+    }
+
     // 既定の設定（録音は未設定）では、これまでどおり再生だけを切り替える
     [Fact]
     public void Tick_CaptureTargetsUnset_SwitchesPlaybackOnly()
@@ -1095,5 +1120,114 @@ public sealed class AutoSwitchEngineTests
                 (DeviceFlow.Capture, "NEW_SPEAKER_MIC"),
             ],
             _switcher.FlowCalls);
+    }
+
+    // ---- 合わせ直しの依頼（RequestResync） ----
+
+    [Fact]
+    public void RequestedResyncSwitchesEvenWhenStateUnchanged()
+    {
+        Results(Connected);
+        var engine = CreateEngine();
+        engine.StartupSync();
+        Assert.Equal(["BUDS"], _switcher.Calls);
+
+        engine.RequestResync();
+        engine.Tick();
+        Assert.Equal(["BUDS", "BUDS"], _switcher.Calls);
+
+        engine.Tick();
+        Assert.Equal(["BUDS", "BUDS"], _switcher.Calls);
+    }
+
+    [Fact]
+    public void RequestedResyncIgnoresStartupSyncMaxAgeZero()
+    {
+        _settings = _settings with { StartupSyncMaxAgeMinutes = 0 };
+        Results(Connected);
+        var engine = CreateEngine();
+        engine.StartupSync();
+        Assert.Empty(_switcher.Calls);
+
+        engine.RequestResync();
+        engine.Tick();
+
+        Assert.Equal(["BUDS"], _switcher.Calls);
+    }
+
+    [Fact]
+    public void RecoveryResyncStillHonorsStartupSyncMaxAgeZero()
+    {
+        _settings = _settings with { StartupSyncMaxAgeMinutes = 0 };
+        Results(Unavailable, Connected);
+        var engine = CreateEngine();
+        engine.StartupSync();
+
+        engine.Tick();
+
+        Assert.Equal(HeadsetState.Connected, engine.State);
+        Assert.Empty(_switcher.Calls);
+    }
+
+    [Fact]
+    public void RequestedResyncWhileUnavailableSwitchesOnRecovery()
+    {
+        _settings = _settings with { StartupSyncMaxAgeMinutes = 0 };
+        Results(Unavailable, Unavailable, Connected);
+        var engine = CreateEngine();
+        engine.StartupSync();
+        engine.RequestResync();
+
+        engine.Tick();
+        Assert.Empty(_switcher.Calls);
+
+        engine.Tick();
+        Assert.Equal(["BUDS"], _switcher.Calls);
+    }
+
+    [Fact]
+    public void RequestedResyncHonorsSwitchOnConnectFalse()
+    {
+        _settings = _settings with { SwitchOnConnect = false };
+        Results(Connected);
+        var engine = CreateEngine();
+        engine.StartupSync();
+        engine.RequestResync();
+
+        engine.Tick();
+
+        Assert.Empty(_switcher.Calls);
+        Assert.Contains((LogLevel.Info, "switchOnConnect が false のため切り替えません。"), _logger.Entries);
+    }
+
+    [Fact]
+    public void RequestedResyncUsesReplacedSettings()
+    {
+        Results(Connected);
+        var engine = CreateEngine();
+        engine.StartupSync();
+        _switcher.FlowCalls.Clear();
+
+        engine.Settings.Replace(engine.Settings.Current with { BudsDevice = "B" });
+        engine.RequestResync();
+        engine.Tick();
+
+        Assert.Equal([(DeviceFlow.Playback, "B")], _switcher.FlowCalls);
+    }
+
+    [Fact]
+    public void RequestedResyncAfterCancellationDoesNotSwitch()
+    {
+        Results(Connected);
+        var engine = CreateEngine();
+        engine.StartupSync();
+        _switcher.Calls.Clear();
+        engine.RequestResync();
+        using var cts = new CancellationTokenSource();
+        cts.Cancel();
+
+        engine.Tick(cts.Token);
+
+        Assert.Empty(_switcher.Calls);
     }
 }

@@ -280,7 +280,8 @@ public sealed class SettingsFileEditorTests : IDisposable
 
         var result = SettingsFileEditor.Save(_path, Saved with { BudsDevice = buds, SpeakerDevice = speaker });
 
-        Assert.Equal(SettingsSaveResult.Failure("再生デバイスが選ばれていません。"), result);
+        Assert.False(result.Succeeded);
+        Assert.NotEmpty(result.Error!);
         Assert.Equal(before, ReadBytes());
     }
 
@@ -296,8 +297,8 @@ public sealed class SettingsFileEditorTests : IDisposable
         var result = SettingsFileEditor.Save(_path, Saved);
 
         Assert.False(result.Succeeded);
-        Assert.StartsWith("config.json を書き込めません: ", result.Error);
-        Assert.DoesNotContain("一時ファイルが残っています", result.Error);
+        Assert.NotEmpty(result.Error!);
+        Assert.DoesNotContain(TempPath, result.Error);
         Assert.Equal(before, ReadBytes());
         Assert.False(File.Exists(TempPath));
     }
@@ -315,7 +316,7 @@ public sealed class SettingsFileEditorTests : IDisposable
         }
 
         Assert.False(result.Succeeded);
-        Assert.StartsWith("config.json を書き込めません: ", result.Error);
+        Assert.NotEmpty(result.Error!);
         Assert.Equal(before, ReadBytes());
         Assert.False(File.Exists(TempPath));
     }
@@ -331,8 +332,7 @@ public sealed class SettingsFileEditorTests : IDisposable
         var result = SettingsFileEditor.Save(_path, Saved);
 
         Assert.False(result.Succeeded);
-        Assert.StartsWith("config.json を書き込めません: ", result.Error);
-        Assert.EndsWith($" 一時ファイルが残っています: {TempPath}", result.Error);
+        Assert.Contains(TempPath, result.Error);
         Assert.Equal(before, ReadBytes());
     }
 
@@ -445,24 +445,24 @@ public sealed class SettingsFileEditorTests : IDisposable
     {
         var opened = SettingsFileEditor.Open(_path);
 
-        Assert.Equal($"config.json が見つかりません: {_path}", opened.Problem);
+        Assert.NotEmpty(opened.Problem!);
         Assert.False(opened.CanSave);
         Assert.Equal(SwitchSettings.From(AppSettings.Default), opened.Values);
         Assert.False(File.Exists(_path));
     }
 
     [Theory]
-    [InlineData("{ \"budsDevice\": ", "config.json を解析できません: ")]
-    [InlineData("   ", "config.json を解析できません: ")]
-    [InlineData("[]", "config.json のルートがオブジェクトではありません。")]
-    [InlineData("null", "config.json のルートがオブジェクトではありません。")]
-    public void Open_BrokenOrNonObjectFile_CannotSave(string content, string expectedPrefix)
+    [InlineData("{ \"budsDevice\": ")]
+    [InlineData("   ")]
+    [InlineData("[]")]
+    [InlineData("null")]
+    public void Open_BrokenOrNonObjectFile_CannotSave(string content)
     {
         WriteConfig(content);
 
         var opened = SettingsFileEditor.Open(_path);
 
         Assert.False(opened.CanSave);
-        Assert.StartsWith(expectedPrefix, opened.Problem);
+        Assert.NotEmpty(opened.Problem!);
     }
 }

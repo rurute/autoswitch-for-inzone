@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace AutoSwitch.Core;
 
 /// <summary>選択肢の種類。Device = 一覧にある、NotConnected = 一覧に無い設定、Unlisted = 一覧を取得できなかった設定、NotSet = 録音の未設定</summary>
@@ -25,7 +27,7 @@ public sealed record DeviceSelection(IReadOnlyList<DeviceChoice> Choices, int Se
 /// </summary>
 public sealed class SettingsFormModel
 {
-    private const string NotSetLabel = "（未設定）";
+    private static string NotSetLabel => Strings.Common_NotSet;
 
     private SettingsFormModel(
         DeviceSelection budsPlayback, DeviceSelection budsCapture, DeviceSelection speakerPlayback, DeviceSelection speakerCapture,
@@ -59,7 +61,7 @@ public sealed class SettingsFormModel
     /// <summary>画面の上部に出す、一覧を取得できなかった流れの知らせ（再生 → 録音の順）</summary>
     public IReadOnlyList<string> Notices { get; }
 
-    public static SettingsFormModel Create(SwitchSettings current, DeviceNameList playback, DeviceNameList capture)
+    public static SettingsFormModel Create(SwitchSettings current, DeviceNameList playback, DeviceNameList capture, string? defaultPlayback = null)
     {
         ArgumentNullException.ThrowIfNull(current);
         ArgumentNullException.ThrowIfNull(playback);
@@ -68,18 +70,18 @@ public sealed class SettingsFormModel
         var notices = new List<string>();
         if (playback.Error is not null)
         {
-            notices.Add($"再生デバイスの一覧を取得できません: {playback.Error}");
+            notices.Add(string.Format(CultureInfo.CurrentCulture, Strings.SettingsFormModel_PlaybackListUnavailable, playback.Error));
         }
         if (capture.Error is not null)
         {
-            notices.Add($"録音デバイスの一覧を取得できません: {capture.Error}");
+            notices.Add(string.Format(CultureInfo.CurrentCulture, Strings.SettingsFormModel_CaptureListUnavailable, capture.Error));
         }
 
         return new SettingsFormModel(
-            Select(current.BudsDevice, playback, allowNotSet: false),
-            Select(current.BudsInputDevice, capture, allowNotSet: true),
-            Select(current.SpeakerDevice, playback, allowNotSet: false),
-            Select(current.SpeakerInputDevice, capture, allowNotSet: true),
+            Select(current.BudsDevice, playback, allowNotSet: false, DeviceCandidates.SuggestBuds(playback.Names)),
+            Select(current.BudsInputDevice, capture, allowNotSet: true, suggested: null),
+            Select(current.SpeakerDevice, playback, allowNotSet: false, DeviceCandidates.SuggestSpeaker(defaultPlayback)),
+            Select(current.SpeakerInputDevice, capture, allowNotSet: true, suggested: null),
             current.SwitchOnConnect,
             current.SwitchOnDisconnect,
             current.ShowTaskbarBattery,
@@ -112,7 +114,7 @@ public sealed class SettingsFormModel
         choice is null || string.IsNullOrWhiteSpace(choice.Value) ? string.Empty : choice.Value;
 
     // 並びは「{名前}（未接続）」（あるときだけ）→「（未設定）」（録音だけ）→ 一覧のデバイス（spec §4）
-    private static DeviceSelection Select(string configured, DeviceNameList list, bool allowNotSet)
+    private static DeviceSelection Select(string configured, DeviceNameList list, bool allowNotSet, string? suggested)
     {
         // 切り替えは名前を大文字小文字を区別せずに照合し、一致した先頭を使うので、同じ名前は1つにまとめる
         var devices = list.Names
@@ -130,10 +132,15 @@ public sealed class SettingsFormModel
             if (selected is null)
             {
                 selected = list.Error is null
-                    ? new DeviceChoice($"{configured}（未接続）", configured, DeviceChoiceKind.NotConnected)
+                    ? new DeviceChoice(string.Format(CultureInfo.CurrentCulture, Strings.SettingsFormModel_NotConnected, configured), configured, DeviceChoiceKind.NotConnected)
                     : new DeviceChoice(configured, configured, DeviceChoiceKind.Unlisted);
                 choices.Add(selected);
             }
+        }
+        else if (!string.IsNullOrWhiteSpace(suggested))
+        {
+            // 設定が空のときだけ候補を選ぶ。候補が一覧に無ければ選ばない
+            selected = devices.FirstOrDefault(d => string.Equals(d.Value, suggested, StringComparison.OrdinalIgnoreCase));
         }
 
         if (allowNotSet)

@@ -17,4 +17,8 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\AutoSwitch.App\AutoSwitch.App.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- テストは日本語のカルチャで走らせる（xunit.runner.json の culture） -->
+    <Content Include="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

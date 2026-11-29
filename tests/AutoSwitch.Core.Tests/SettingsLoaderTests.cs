@@ -44,8 +44,8 @@ public sealed class SettingsLoaderTests : IDisposable
     {
         var d = AppSettings.Default;
 
-        Assert.Equal("スピーカー (INZONE Buds - Game)", d.BudsDevice);
-        Assert.Equal("スピーカー (Realtek(R) Audio)", d.SpeakerDevice);
+        Assert.Equal("", d.BudsDevice);
+        Assert.Equal("", d.SpeakerDevice);
         Assert.True(d.SwitchOnConnect);
         Assert.True(d.SwitchOnDisconnect);
         Assert.Equal(2, d.PollIntervalSeconds);
@@ -153,7 +153,14 @@ public sealed class SettingsLoaderTests : IDisposable
 
         Assert.Empty(result.Warnings);
         Assert.Equal(1, result.Settings.PollIntervalSeconds);
-        Assert.Equal(AppSettings.Default with { PollIntervalSeconds = 1 }, result.Settings);
+        Assert.Equal(
+            AppSettings.Default with
+            {
+                BudsDevice = "スピーカー (INZONE Buds - Game)",
+                SpeakerDevice = "スピーカー (Realtek(R) Audio)",
+                PollIntervalSeconds = 1,
+            },
+            result.Settings);
     }
 
     [Fact]
@@ -172,17 +179,66 @@ public sealed class SettingsLoaderTests : IDisposable
     }
 
     [Fact]
+    public void DefaultPlaybackDevicesAreEmpty()
+    {
+        Assert.Equal("", AppSettings.Default.BudsDevice);
+        Assert.Equal("", AppSettings.Default.SpeakerDevice);
+    }
+
+    [Fact]
+    public void DefaultFileWritesEmptyPlaybackDevices()
+    {
+        var path = Path.Combine(_dir, "config.json");
+        Assert.True(SettingsLoader.CreateDefaultFileIfMissing(path));
+
+        using var created = JsonDocument.Parse(File.ReadAllText(path, Encoding.UTF8));
+
+        Assert.Equal("", created.RootElement.GetProperty("budsDevice").GetString());
+        Assert.Equal("", created.RootElement.GetProperty("speakerDevice").GetString());
+    }
+
+    [Fact]
+    public void EmptyOrWhitespacePlaybackDeviceIsUnsetWithoutWarning()
+    {
+        var result = LoadContent("""{ "budsDevice": "", "speakerDevice": "   " }""");
+
+        Assert.Equal("", result.Settings.BudsDevice);
+        Assert.Equal("", result.Settings.SpeakerDevice);
+        Assert.Empty(result.Warnings);
+    }
+
+    [Fact]
+    public void NonStringPlaybackDeviceWarnsAndIsUnset()
+    {
+        var result = LoadContent("""{ "budsDevice": 1 }""");
+
+        Assert.Equal("", result.Settings.BudsDevice);
+        Assert.Equal(["budsDevice は文字列で指定してください。未設定として扱います。"], result.Warnings);
+    }
+
+    [Theory]
+    [InlineData("BUDS", "SPEAKER", true)]
+    [InlineData("", "SPEAKER", false)]
+    [InlineData("BUDS", "  ", false)]
+    [InlineData("", "", false)]
+    public void PlaybackTargetsConfigured_RequiresBothDevices(string buds, string speaker, bool expected)
+    {
+        var settings = AppSettings.Default with { BudsDevice = buds, SpeakerDevice = speaker };
+
+        Assert.Equal(expected, settings.PlaybackTargetsConfigured);
+    }
+
+    [Fact]
     public void Load_WrongTypes_FallBackToDefaultsWithWarnings()
     {
-        var result = LoadContent("""{ "pollIntervalSeconds": "abc", "switchOnConnect": "yes", "budsDevice": "" }""");
+        var result = LoadContent("""{ "pollIntervalSeconds": "abc", "switchOnConnect": "yes" }""");
 
         Assert.Equal(AppSettings.Default, result.Settings);
-        Assert.True(result.Warnings.Count >= 3);
+        Assert.Equal(2, result.Warnings.Count);
         Assert.Equal(
             [
                 "pollIntervalSeconds は整数で指定してください。既定値 2 を使います。",
                 "switchOnConnect は true / false で指定してください。既定値 True を使います。",
-                "budsDevice は空でない文字列で指定してください。既定値を使います。",
             ],
             result.Warnings);
     }

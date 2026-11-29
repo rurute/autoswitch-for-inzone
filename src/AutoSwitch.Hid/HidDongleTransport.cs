@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Globalization;
 using System.Runtime.InteropServices;
 using AutoSwitch.Core;
 using Microsoft.Win32.SafeHandles;
@@ -26,7 +27,7 @@ public sealed class HidDongleTransport : IBudsTransport
     // WaitForFrame に渡すために積んでおくフレームの上限。あふれたら古いものから捨てる
     private const int QueueCapacity = 256;
 
-    public const string NotFoundMessage = "INZONE Buds のドングルが見つかりません";
+    public static string NotFoundMessage => Strings.HidDongleTransport_NotFound;
 
     private readonly object _gate = new();
     private Session? _session;
@@ -40,7 +41,7 @@ public sealed class HidDongleTransport : IBudsTransport
         {
             if (_disposed)
             {
-                error = "ドングルの接続は破棄済みです";
+                error = Strings.HidDongleTransport_Disposed;
                 return false;
             }
 
@@ -69,7 +70,7 @@ public sealed class HidDongleTransport : IBudsTransport
 
     public void Write(byte[] report)
     {
-        var session = Volatile.Read(ref _session) ?? throw new IOException("ドングルを開いていません");
+        var session = Volatile.Read(ref _session) ?? throw new IOException(Strings.HidDongleTransport_NotOpen);
         var buffer = new byte[session.OutputLength];
         Array.Copy(report, buffer, Math.Min(report.Length, buffer.Length));
         try
@@ -79,14 +80,14 @@ public sealed class HidDongleTransport : IBudsTransport
         catch (ObjectDisposedException ex)
         {
             // 別のスレッドから閉じられた
-            throw new IOException("ドングルへの書き込みの途中で閉じられました", ex);
+            throw new IOException(Strings.HidDongleTransport_ClosedDuringWrite, ex);
         }
     }
 
     public byte[]? WaitForFrame(Func<byte[], bool> match, TimeSpan timeout, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
-        var session = Volatile.Read(ref _session) ?? throw new IOException("ドングルを開いていません");
+        var session = Volatile.Read(ref _session) ?? throw new IOException(Strings.HidDongleTransport_NotOpen);
         var started = Stopwatch.GetTimestamp();
 
         while (true)
@@ -118,7 +119,7 @@ public sealed class HidDongleTransport : IBudsTransport
             if (session.Frames.IsCompleted)
             {
                 ThrowIfReadFailed(session);
-                throw new IOException("ドングルからの読み取りが止まりました");
+                throw new IOException(Strings.HidDongleTransport_ReadStopped);
             }
         }
     }
@@ -127,7 +128,8 @@ public sealed class HidDongleTransport : IBudsTransport
     {
         if (session.ReadError is { } readError)
         {
-            throw new IOException($"ドングルからの読み取りに失敗しました: {readError.Message}", readError);
+            throw new IOException(
+                string.Format(CultureInfo.CurrentCulture, Strings.HidDongleTransport_ReadFailed, readError.Message), readError);
         }
     }
 
@@ -165,7 +167,7 @@ public sealed class HidDongleTransport : IBudsTransport
                 if (read <= 0)
                 {
                     // HID の読み取りは 1 レポートずつ返る。0 バイトは異常なので、空回りせず止める
-                    throw new IOException("ドングルからの読み取りが 0 バイトで終わりました");
+                    throw new IOException(Strings.HidDongleTransport_ReadZeroBytes);
                 }
 
                 var frame = buffer.AsSpan(0, read).ToArray();
@@ -210,7 +212,8 @@ public sealed class HidDongleTransport : IBudsTransport
             ref hidGuid, null, IntPtr.Zero, HidNative.DIGCF_PRESENT | HidNative.DIGCF_DEVICEINTERFACE);
         if (deviceInfoSet == HidNative.InvalidHandleValue)
         {
-            error = $"HID 機器を列挙できません（Win32 エラー {Marshal.GetLastWin32Error()}）";
+            var code = Marshal.GetLastWin32Error();
+            error = string.Format(CultureInfo.CurrentCulture, Strings.HidDongleTransport_EnumerateFailed, code);
             return false;
         }
 
@@ -230,7 +233,7 @@ public sealed class HidDongleTransport : IBudsTransport
                         break;
                     }
 
-                    error = $"HID 機器を列挙できません（Win32 エラー {code}）";
+                    error = string.Format(CultureInfo.CurrentCulture, Strings.HidDongleTransport_EnumerateFailed, code);
                     return false;
                 }
 
@@ -333,7 +336,7 @@ public sealed class HidDongleTransport : IBudsTransport
         {
             var code = Marshal.GetLastWin32Error();
             readHandle.Dispose();
-            error = OpenFailedMessage("読み取り", code);
+            error = OpenFailedMessage(Strings.HidDongleTransport_OpenFailedForRead, code);
             return false;
         }
 
@@ -344,7 +347,7 @@ public sealed class HidDongleTransport : IBudsTransport
             var code = Marshal.GetLastWin32Error();
             writeHandle.Dispose();
             readHandle.Dispose();
-            error = OpenFailedMessage("書き込み", code);
+            error = OpenFailedMessage(Strings.HidDongleTransport_OpenFailedForWrite, code);
             return false;
         }
 
@@ -370,13 +373,13 @@ public sealed class HidDongleTransport : IBudsTransport
             }
 
             writeHandle.Dispose();
-            error = $"INZONE Buds のドングルを開けません: {ex.Message}";
+            error = string.Format(CultureInfo.CurrentCulture, Strings.HidDongleTransport_OpenFailed, ex.Message);
             return false;
         }
     }
 
-    private static string OpenFailedMessage(string purpose, int code) =>
-        $"INZONE Buds のドングルを{purpose}用に開けません（Win32 エラー {code}: {new Win32Exception(code).Message}）";
+    private static string OpenFailedMessage(string format, int code) =>
+        string.Format(CultureInfo.CurrentCulture, format, code, new Win32Exception(code).Message);
 
     // 1 回開いてから閉じるまでのハンドル・読み取りタスク・キュー。開き直すたびに作り直す
     private sealed class Session(FileStream reader, FileStream writer, int inputLength, int outputLength)

@@ -1,3 +1,4 @@
+using System.Globalization;
 using AutoSwitch.Core;
 
 namespace AutoSwitch.App;
@@ -71,7 +72,7 @@ internal sealed class TaskbarBatteryOverlay : IDisposable
             DisposeQuietly(window);
             try
             {
-                logger.Write(LogLevel.Error, $"タスクバーの残量表示を始められません: {ex.Message}");
+                logger.Write(LogLevel.Error, string.Format(CultureInfo.CurrentCulture, Strings.TaskbarBatteryOverlay_StartFailed, ex.Message));
             }
             catch (Exception)
             {
@@ -106,7 +107,7 @@ internal sealed class TaskbarBatteryOverlay : IDisposable
         }
         catch (Exception ex)
         {
-            _logger.Write(LogLevel.Error, $"タスクバーの残量表示のタイマーを{(enabled ? "始め" : "止め")}られません: {ex.Message}");
+            _logger.Write(LogLevel.Error, string.Format(CultureInfo.CurrentCulture, enabled ? Strings.TaskbarBatteryOverlay_StartTimersFailed : Strings.TaskbarBatteryOverlay_StopTimersFailed, ex.Message));
         }
     }
 
@@ -178,7 +179,7 @@ internal sealed class TaskbarBatteryOverlay : IDisposable
         {
             try
             {
-                _logger.Write(LogLevel.Error, $"タスクバーの測定で予期しない例外が発生しました: {ex.Message}");
+                _logger.Write(LogLevel.Error, string.Format(CultureInfo.CurrentCulture, Strings.TaskbarBatteryOverlay_MeasureFailed, ex.Message));
             }
             catch (Exception)
             {

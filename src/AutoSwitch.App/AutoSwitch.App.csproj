@@ -20,4 +20,13 @@
   <ItemGroup>
     <InternalsVisibleTo Include="AutoSwitch.App.Tests" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- 文言は Strings.resx（英語・基本）と Strings.ja.resx（日本語）に置く。型付きクラス Strings は MSBuild が生成する -->
+    <EmbeddedResource Update="Strings.resx">
+      <StronglyTypedLanguage>CSharp</StronglyTypedLanguage>
+      <StronglyTypedClassName>Strings</StronglyTypedClassName>
+      <StronglyTypedNamespace>$(RootNamespace)</StronglyTypedNamespace>
+      <StronglyTypedFileName>$(IntermediateOutputPath)Strings.Designer.cs</StronglyTypedFileName>
+    </EmbeddedResource>
+  </ItemGroup>
 </Project>

@@ -8,7 +8,7 @@ namespace AutoSwitch.App;
 /// </summary>
 internal static class DeviceListProvider
 {
-    public static (DeviceNameList Playback, DeviceNameList Capture) Load()
+    public static (DeviceNameList Playback, DeviceNameList Capture, string? DefaultPlayback) Load()
     {
         CoreAudioSession session;
         try
@@ -18,12 +18,12 @@ internal static class DeviceListProvider
         catch (Exception ex)
         {
             var unavailable = DeviceNameList.Unavailable(ex.Message);
-            return (unavailable, unavailable);
+            return (unavailable, unavailable, null);
         }
 
         try
         {
-            return (Read(session, DeviceFlow.Playback), Read(session, DeviceFlow.Capture));
+            return (Read(session, DeviceFlow.Playback), Read(session, DeviceFlow.Capture), ReadDefaultPlayback(session));
         }
         finally
         {
@@ -34,6 +34,19 @@ internal static class DeviceListProvider
             catch (Exception)
             {
             }
+        }
+    }
+
+    // Console ロールの既定の再生デバイス。取れなければ null
+    private static string? ReadDefaultPlayback(IAudioSession session)
+    {
+        try
+        {
+            return session.GetDefaults(DeviceFlow.Playback).FirstOrDefault()?.Name;
+        }
+        catch (Exception)
+        {
+            return null;
         }
     }
 

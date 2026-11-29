@@ -13,7 +13,7 @@ internal static class AppVersion
     /// <summary>実行中のアセンブリの informational version。読めなければ「不明」</summary>
     public static string Current { get; } =
         typeof(AppVersion).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
-        ?? "不明";
+        ?? Strings.AppVersion_Unknown;
 
     /// <summary>ログ用。「+」の後ろのコミットの印を先頭 7 文字に切る（例: 0.1.0+adba3fe）</summary>
     public static string ForLog(string informational)

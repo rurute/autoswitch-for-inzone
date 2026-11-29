@@ -66,7 +66,7 @@ internal sealed class TaskbarOverlayWindow : NativeWindow, IOverlaySurface, IDis
                     image.Height,
                     NativeMethods.SWP_NOACTIVATE | NativeMethods.SWP_SHOWWINDOW))
             {
-                throw new Win32Exception(Marshal.GetLastWin32Error(), "SetWindowPos に失敗しました");
+                throw new Win32Exception(Marshal.GetLastWin32Error(), Strings.TaskbarOverlayWindow_SetWindowPosFailed);
             }
         });
     }
@@ -113,7 +113,7 @@ internal sealed class TaskbarOverlayWindow : NativeWindow, IOverlaySurface, IDis
         var screenDc = NativeMethods.GetDC(IntPtr.Zero);
         if (screenDc == IntPtr.Zero)
         {
-            throw new Win32Exception("画面の DC を取れません");
+            throw new Win32Exception(Strings.TaskbarOverlayWindow_ScreenDcFailed);
         }
 
         try
@@ -121,7 +121,7 @@ internal sealed class TaskbarOverlayWindow : NativeWindow, IOverlaySurface, IDis
             var memoryDc = NativeMethods.CreateCompatibleDC(screenDc);
             if (memoryDc == IntPtr.Zero)
             {
-                throw new Win32Exception(Marshal.GetLastWin32Error(), "描画用の DC を作れません");
+                throw new Win32Exception(Marshal.GetLastWin32Error(), Strings.TaskbarOverlayWindow_MemoryDcFailed);
             }
 
             try
@@ -146,7 +146,7 @@ internal sealed class TaskbarOverlayWindow : NativeWindow, IOverlaySurface, IDis
                         if (!NativeMethods.UpdateLayeredWindow(
                                 Handle, screenDc, ref destination, ref size, memoryDc, ref source, 0, ref blend, NativeMethods.ULW_ALPHA))
                         {
-                            throw new Win32Exception(Marshal.GetLastWin32Error(), "UpdateLayeredWindow に失敗しました");
+                            throw new Win32Exception(Marshal.GetLastWin32Error(), Strings.TaskbarOverlayWindow_UpdateLayeredWindowFailed);
                         }
                     }
                     finally
@@ -178,7 +178,7 @@ internal sealed class TaskbarOverlayWindow : NativeWindow, IOverlaySurface, IDis
         var previous = NativeMethods.SetThreadDpiAwarenessContext(NativeMethods.DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
         if (previous == IntPtr.Zero)
         {
-            throw new InvalidOperationException("DPI の扱いを切り替えられません");
+            throw new InvalidOperationException(Strings.TaskbarOverlayWindow_DpiSwitchFailed);
         }
 
         bool restored;
@@ -193,7 +193,7 @@ internal sealed class TaskbarOverlayWindow : NativeWindow, IOverlaySurface, IDis
 
         if (!restored)
         {
-            throw new InvalidOperationException("DPI の扱いを元に戻せません");
+            throw new InvalidOperationException(Strings.TaskbarOverlayWindow_DpiRestoreFailed);
         }
     }
 }

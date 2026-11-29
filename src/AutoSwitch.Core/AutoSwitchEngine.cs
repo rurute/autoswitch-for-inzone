@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace AutoSwitch.Core;
 
 public interface IClock
@@ -31,6 +33,10 @@ public sealed class AutoSwitchEngine
 
     // 次の判定を合わせ直し（同じ状態でも 1 回切り替える）にする。起動時と、読めない状態のあとに立つ
     private bool _resyncPending = true;
+
+    // 設定画面の保存による合わせ直しの依頼（UI スレッドが立て、監視スレッドが読めたときに取り出す）。
+    // startupSyncMaxAgeMinutes の制限をかけない点が _resyncPending と違う
+    private int _resyncRequested;
 
     // 読めない状態のログを書いた（戻るまで同じ Warn を繰り返さない）
     private bool _unavailable;
@@ -91,9 +97,15 @@ public sealed class AutoSwitchEngine
         catch (Exception ex)
         {
             // 表示側の失敗で監視と切り替えを止めない
-            _logger.Write(LogLevel.Error, $"状態変更の通知で予期しない例外が発生しました: {ex.Message}");
+            _logger.Write(LogLevel.Error, string.Format(CultureInfo.CurrentCulture, Strings.AutoSwitchEngine_StateChangedHandlerFailed, ex.Message));
         }
     }
+
+    /// <summary>
+    /// 次に読めた問い合わせで、状態が前と同じでも今の状態に合わせて 1 回切り替えるよう頼む。どのスレッドからでも呼べる。
+    /// 起動時の合わせ直しと違い、startupSyncMaxAgeMinutes の制限はかけない。読めない間は持ち越す
+    /// </summary>
+    public void RequestResync() => Interlocked.Exchange(ref _resyncRequested, 1);
 
     public int NextDelaySeconds { get; private set; }
 
@@ -112,7 +124,7 @@ public sealed class AutoSwitchEngine
         var nowUtc = _clock.UtcNow;
         if (_lastTickUtc is not null && (nowUtc - _lastTickUtc.Value).TotalSeconds > ResumeGapSeconds)
         {
-            _logger.Write(LogLevel.Info, "長時間のギャップを検知しました（スリープ復帰とみなします）。監視を通常間隔へ戻します。");
+            _logger.Write(LogLevel.Info, Strings.AutoSwitchEngine_LongGap);
         }
         _lastTickUtc = nowUtc;
 
@@ -128,7 +140,7 @@ public sealed class AutoSwitchEngine
         {
             if (!_unavailable)
             {
-                _logger.Write(LogLevel.Warn, $"INZONE Buds のドングルを読めません。{_settings.IdlePollIntervalSeconds} 秒おきに探し直します: {result.Error}");
+                _logger.Write(LogLevel.Warn, string.Format(CultureInfo.CurrentCulture, Strings.AutoSwitchEngine_DongleUnreadable, _settings.IdlePollIntervalSeconds, result.Error));
                 _unavailable = true;
             }
 
@@ -141,48 +153,51 @@ public sealed class AutoSwitchEngine
         NextDelaySeconds = _settings.PollIntervalSeconds;
         if (_unavailable)
         {
-            _logger.Write(LogLevel.Info, "INZONE Buds のドングルを読めるようになりました。");
+            _logger.Write(LogLevel.Info, Strings.AutoSwitchEngine_DongleReadable);
             _unavailable = false;
         }
 
         var observed = result.Status == ProbeStatus.Connected ? HeadsetState.Connected : HeadsetState.Disconnected;
 
-        if (_resyncPending)
+        // 読めたときだけ取り出す（読めない間は持ち越す）
+        var requested = Interlocked.Exchange(ref _resyncRequested, 0) == 1;
+
+        if (requested || _resyncPending)
         {
             _resyncPending = false;
             if (token.IsCancellationRequested)
             {
-                _logger.Write(LogLevel.Info, "終了が要求されたため、切り替えを行いません。");
+                _logger.Write(LogLevel.Info, Strings.AutoSwitchEngine_ExitRequestedNoSwitch);
                 return;
             }
 
             SetState(observed);
-            if (_settings.StartupSyncMaxAgeMinutes <= 0)
+            if (!requested && _settings.StartupSyncMaxAgeMinutes <= 0)
             {
-                _logger.Write(LogLevel.Info, $"現在の状態を {observed} と判定しました。startupSyncMaxAgeMinutes が 0 のため切り替えません。");
+                _logger.Write(LogLevel.Info, string.Format(CultureInfo.CurrentCulture, Strings.AutoSwitchEngine_StartupSyncDisabled, observed));
                 return;
             }
 
-            _logger.Write(LogLevel.Info, $"現在の状態を {observed} と判定しました。");
+            _logger.Write(LogLevel.Info, string.Format(CultureInfo.CurrentCulture, Strings.AutoSwitchEngine_StateDetermined, observed));
             SwitchFor(observed, token);
             return;
         }
 
         if (token.IsCancellationRequested)
         {
-            _logger.Write(LogLevel.Info, "終了が要求されたため、切り替えを行いません。");
+            _logger.Write(LogLevel.Info, Strings.AutoSwitchEngine_ExitRequestedNoSwitch);
             return;
         }
 
         var (changed, newState) = StateTransition.Resolve(State, observed);
         if (!changed)
         {
-            _logger.Write(LogLevel.Debug, $"状態は {observed} のままです。切り替えません。");
+            _logger.Write(LogLevel.Debug, string.Format(CultureInfo.CurrentCulture, Strings.AutoSwitchEngine_StateUnchanged, observed));
             return;
         }
 
         SetState(newState);
-        _logger.Write(LogLevel.Info, $"状態遷移を検知しました: {newState}");
+        _logger.Write(LogLevel.Info, string.Format(CultureInfo.CurrentCulture, Strings.AutoSwitchEngine_TransitionDetected, newState));
         SwitchFor(newState, token);
     }
 
@@ -196,11 +211,11 @@ public sealed class AutoSwitchEngine
         catch (Exception ex)
         {
             // 知らせの扱いの失敗で監視と切り替えを止めない
-            _logger.Write(LogLevel.Error, $"問い合わせ開始の通知で予期しない例外が発生しました: {ex.Message}");
+            _logger.Write(LogLevel.Error, string.Format(CultureInfo.CurrentCulture, Strings.AutoSwitchEngine_QueryStartedHandlerFailed, ex.Message));
         }
 
         var result = _probe.Query(token);
-        _logger.Write(LogLevel.Debug, $"ドングルの問い合わせ: {result.Status}");
+        _logger.Write(LogLevel.Debug, string.Format(CultureInfo.CurrentCulture, Strings.AutoSwitchEngine_DongleQuery, result.Status));
 
         try
         {
@@ -208,7 +223,7 @@ public sealed class AutoSwitchEngine
         }
         catch (Exception ex)
         {
-            _logger.Write(LogLevel.Error, $"問い合わせ完了の通知で予期しない例外が発生しました: {ex.Message}");
+            _logger.Write(LogLevel.Error, string.Format(CultureInfo.CurrentCulture, Strings.AutoSwitchEngine_QueryCompletedHandlerFailed, ex.Message));
         }
 
         try
@@ -218,7 +233,7 @@ public sealed class AutoSwitchEngine
         catch (Exception ex)
         {
             // 残量の表示の失敗で監視と切り替えを止めない
-            _logger.Write(LogLevel.Error, $"残量の通知で予期しない例外が発生しました: {ex.Message}");
+            _logger.Write(LogLevel.Error, string.Format(CultureInfo.CurrentCulture, Strings.AutoSwitchEngine_BatteryHandlerFailed, ex.Message));
         }
 
         return result;
@@ -235,7 +250,7 @@ public sealed class AutoSwitchEngine
         {
             if (!settings.SwitchOnConnect)
             {
-                _logger.Write(LogLevel.Info, "switchOnConnect が false のため切り替えません。");
+                _logger.Write(LogLevel.Info, Strings.AutoSwitchEngine_SwitchOnConnectOff);
                 return;
             }
             playbackTarget = settings.BudsDevice;
@@ -245,7 +260,7 @@ public sealed class AutoSwitchEngine
         {
             if (!settings.SwitchOnDisconnect)
             {
-                _logger.Write(LogLevel.Info, "switchOnDisconnect が false のため切り替えません。");
+                _logger.Write(LogLevel.Info, Strings.AutoSwitchEngine_SwitchOnDisconnectOff);
                 return;
             }
             playbackTarget = settings.SpeakerDevice;
@@ -254,7 +269,14 @@ public sealed class AutoSwitchEngine
 
         // 再生と録音は互いに独立する。結果として返る失敗では止めない。
         // Switcher 自身の想定外の例外は捕まえずに外へ出す（再生で出れば録音は試みない）
-        WriteOutcome(_switcher.SwitchTo(DeviceFlow.Playback, playbackTarget));
+        if (string.IsNullOrWhiteSpace(playbackTarget))
+        {
+            _logger.Write(LogLevel.Info, Strings.AutoSwitchEngine_PlaybackNotSet);
+        }
+        else
+        {
+            WriteOutcome(_switcher.SwitchTo(DeviceFlow.Playback, playbackTarget));
+        }
 
         // 録音の切り替え先が未設定なら何もしない（Issue rurute/inzone-auto-switch#8）
         if (string.IsNullOrWhiteSpace(captureTarget))
@@ -265,7 +287,7 @@ public sealed class AutoSwitchEngine
         // 取り消しのあとの音声操作を多くとも1回に保つ（段階3の終了の契約）
         if (token.IsCancellationRequested)
         {
-            _logger.Write(LogLevel.Info, "終了が要求されたため、録音の切り替えを行いません。");
+            _logger.Write(LogLevel.Info, Strings.AutoSwitchEngine_ExitRequestedNoCapture);
             return;
         }
 

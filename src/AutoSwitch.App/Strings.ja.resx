@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="AppVersion_Unknown" xml:space="preserve"><value>不明</value></data>
+  <data name="Tray_MenuSettings" xml:space="preserve"><value>設定(&amp;S)...</value></data>
+  <data name="Tray_MenuOpenConfig" xml:space="preserve"><value>設定ファイルを開く(&amp;C)</value></data>
+  <data name="Tray_MenuOpenLogs" xml:space="preserve"><value>ログフォルダを開く(&amp;L)</value></data>
+  <data name="Tray_MenuAutoStart" xml:space="preserve"><value>Windows ログオン時の自動起動(&amp;A)</value></data>
+  <data name="Tray_MenuAutoStartUnreadable" xml:space="preserve"><value>{0}（状態を読み取れません）</value></data>
+  <data name="Tray_MenuExit" xml:space="preserve"><value>終了(&amp;X)</value></data>
+  <data name="Tray_ItemConfigFile" xml:space="preserve"><value>設定ファイル</value></data>
+  <data name="Tray_ItemLogFolder" xml:space="preserve"><value>ログフォルダ</value></data>
+  <data name="Tray_TooltipConnected" xml:space="preserve"><value>AutoSwitch for INZONE: 接続中</value></data>
+  <data name="Tray_TooltipDisconnected" xml:space="preserve"><value>AutoSwitch for INZONE: 未接続</value></data>
+  <data name="Tray_TooltipUnknown" xml:space="preserve"><value>AutoSwitch for INZONE: 不明</value></data>
+  <data name="Tray_StatusUpdateFailed" xml:space="preserve"><value>トレイの状態表示を更新できません: {0}</value></data>
+  <data name="Tray_OverlayUpdateFailed" xml:space="preserve"><value>タスクバーの残量表示を更新できません: {0}</value></data>
+  <data name="Tray_AutoStartStateUnreadable" xml:space="preserve"><value>自動起動の登録状態を読み取れません: {0}</value></data>
+  <data name="Tray_AutoStartEnabled" xml:space="preserve"><value>自動起動を有効にしました。</value></data>
+  <data name="Tray_AutoStartDisabled" xml:space="preserve"><value>自動起動を無効にしました。</value></data>
+  <data name="Tray_AutoStartEnableFailed" xml:space="preserve"><value>自動起動を有効にできません: {0}</value></data>
+  <data name="Tray_AutoStartDisableFailed" xml:space="preserve"><value>自動起動を無効にできません: {0}</value></data>
+  <data name="Tray_OpenSettingsFailedLog" xml:space="preserve"><value>設定画面を開けません: {0}</value></data>
+  <data name="Tray_OpenSettingsFailedMessage" xml:space="preserve"><value>設定画面を開けません。</value></data>
+  <data name="Tray_UnknownDetail" xml:space="preserve"><value>詳細不明</value></data>
+  <data name="Tray_SaveFailedLog" xml:space="preserve"><value>設定を保存できません: {0}</value></data>
+  <data name="Tray_OpenItemFailedLog" xml:space="preserve"><value>{0}を開けません: {1}</value></data>
+  <data name="Tray_OpenFailedMessage" xml:space="preserve"><value>開けません。</value></data>
+  <data name="SettingsForm_Title" xml:space="preserve"><value>AutoSwitch for INZONE の設定</value></data>
+  <data name="SettingsForm_SwitchOnConnect" xml:space="preserve"><value>接続したら切り替える(&amp;C)</value></data>
+  <data name="SettingsForm_SwitchOnDisconnect" xml:space="preserve"><value>切断したら切り替える(&amp;D)</value></data>
+  <data name="SettingsForm_ShowTaskbarBattery" xml:space="preserve"><value>タスクバーに残量を表示する(&amp;T)</value></data>
+  <data name="SettingsForm_FileProblemNotice" xml:space="preserve"><value>{0}（保存できません。config.json を直してから開き直してください）</value></data>
+  <data name="SettingsForm_GroupConnect" xml:space="preserve"><value>Buds を接続したとき</value></data>
+  <data name="SettingsForm_GroupDisconnect" xml:space="preserve"><value>Buds を切断したとき</value></data>
+  <data name="SettingsForm_ConnectPlayback" xml:space="preserve"><value>再生デバイス(&amp;P)</value></data>
+  <data name="SettingsForm_ConnectCapture" xml:space="preserve"><value>録音デバイス(&amp;R)</value></data>
+  <data name="SettingsForm_DisconnectPlayback" xml:space="preserve"><value>再生デバイス(&amp;Y)</value></data>
+  <data name="SettingsForm_DisconnectCapture" xml:space="preserve"><value>録音デバイス(&amp;M)</value></data>
+  <data name="SettingsForm_Save" xml:space="preserve"><value>保存(&amp;S)</value></data>
+  <data name="SettingsForm_Cancel" xml:space="preserve"><value>キャンセル</value></data>
+  <data name="SettingsForm_PlaybackRequired" xml:space="preserve"><value>接続時と切断時の再生デバイスを選んでください。</value></data>
+  <data name="SettingsForm_SaveFailedMessage" xml:space="preserve"><value>設定を保存できません。</value></data>
+  <data name="Program_CreateDefaultFailed" xml:space="preserve"><value>既定値の設定ファイルを作成できません: {0}</value></data>
+  <data name="Program_DefaultCreated" xml:space="preserve"><value>既定値の設定ファイルを作成しました。</value></data>
+  <data name="Program_Starting" xml:space="preserve"><value>AutoSwitch for INZONE {0} を開始します。</value></data>
+  <data name="Program_PlaybackNotConfigured" xml:space="preserve"><value>再生デバイスが未設定のため切り替えません。設定画面で選んでください。</value></data>
+  <data name="Program_Monitoring" xml:space="preserve"><value>監視対象: INZONE Buds の USB ドングル（054c:0ec2）</value></data>
+  <data name="Program_ShutdownUnconfirmed" xml:space="preserve"><value>終了処理で監視の停止を確認できませんでした。</value></data>
+  <data name="Program_Exiting" xml:space="preserve"><value>AutoSwitch for INZONE を終了します。</value></data>
+  <data name="Program_FatalStartup" xml:space="preserve"><value>起動処理で予期しない例外が発生しました</value></data>
+  <data name="Program_FatalUiThread" xml:space="preserve"><value>UI スレッドで予期しない例外が発生しました</value></data>
+  <data name="Program_FatalUnexpected" xml:space="preserve"><value>予期しない例外が発生しました</value></data>
+  <data name="Program_FatalHeadline" xml:space="preserve"><value>{0}。</value></data>
+  <data name="Program_FatalLogPath" xml:space="preserve"><value>ログ: {0}</value></data>
+  <data name="Program_UnknownDetail" xml:space="preserve"><value>詳細不明</value></data>
+  <data name="Program_AutoStartState" xml:space="preserve"><value>自動起動: {0}（HKCU\{1}）</value></data>
+  <data name="Program_StateEnabled" xml:space="preserve"><value>有効</value></data>
+  <data name="Program_StateDisabled" xml:space="preserve"><value>無効</value></data>
+  <data name="Program_AutoStartStateUnreadable" xml:space="preserve"><value>自動起動の登録状態を読み取れません: {0}</value></data>
+  <data name="MonitorRunner_StartupSyncFailed" xml:space="preserve"><value>起動時同期で予期しない例外が発生しました: {0}</value></data>
+  <data name="MonitorRunner_LoopFailed" xml:space="preserve"><value>監視ループが異常終了しました: {0}</value></data>
+  <data name="MonitorRunner_ThreadSlowStop" xml:space="preserve"><value>監視スレッドが5秒で終了しませんでした。実行中の処理が返るのを待ちます。</value></data>
+  <data name="MonitorRunner_ThreadNotStopped" xml:space="preserve"><value>監視スレッドが30秒以内に終了しませんでした。監視の停止と音声操作の解放を確認できません。</value></data>
+  <data name="MonitorRunner_DongleCloseTimeout" xml:space="preserve"><value>INZONE Buds のドングルを 2 秒で閉じられませんでした。待たずに終了処理を進めます。</value></data>
+  <data name="TaskbarBatteryOverlay_StartFailed" xml:space="preserve"><value>タスクバーの残量表示を始められません: {0}</value></data>
+  <data name="TaskbarBatteryOverlay_StartTimersFailed" xml:space="preserve"><value>タスクバーの残量表示のタイマーを始められません: {0}</value></data>
+  <data name="TaskbarBatteryOverlay_StopTimersFailed" xml:space="preserve"><value>タスクバーの残量表示のタイマーを止められません: {0}</value></data>
+  <data name="TaskbarBatteryOverlay_MeasureFailed" xml:space="preserve"><value>タスクバーの測定で予期しない例外が発生しました: {0}</value></data>
+  <data name="TaskbarOverlayController_UnexpectedError" xml:space="preserve"><value>タスクバーの残量表示で予期しない例外が発生しました: {0}</value></data>
+  <data name="TaskbarOverlayPolicy_NoSpace" xml:space="preserve"><value>アプリのアイコンと重なるため</value></data>
+  <data name="TaskbarOverlayPolicy_UnknownPosition" xml:space="preserve"><value>タスクバーの位置が分かりません</value></data>
+  <data name="TaskbarOverlayPolicy_Recovered" xml:space="preserve"><value>タスクバーに残量を出せるようになりました。</value></data>
+  <data name="TaskbarOverlayPolicy_Unavailable" xml:space="preserve"><value>タスクバーに残量を出せません: {0}</value></data>
+  <data name="TaskbarOverlayWindow_SetWindowPosFailed" xml:space="preserve"><value>SetWindowPos に失敗しました</value></data>
+  <data name="TaskbarOverlayWindow_ScreenDcFailed" xml:space="preserve"><value>画面の DC を取れません</value></data>
+  <data name="TaskbarOverlayWindow_MemoryDcFailed" xml:space="preserve"><value>描画用の DC を作れません</value></data>
+  <data name="TaskbarOverlayWindow_UpdateLayeredWindowFailed" xml:space="preserve"><value>UpdateLayeredWindow に失敗しました</value></data>
+  <data name="TaskbarOverlayWindow_DpiSwitchFailed" xml:space="preserve"><value>DPI の扱いを切り替えられません</value></data>
+  <data name="TaskbarOverlayWindow_DpiRestoreFailed" xml:space="preserve"><value>DPI の扱いを元に戻せません</value></data>
+  <data name="TaskbarProbe_MeasureFailed" xml:space="preserve"><value>タスクバーを測れませんでした（{0}: {1}）</value></data>
+  <data name="TaskbarProbe_NotFound" xml:space="preserve"><value>{0} が見つかりません</value></data>
+  <data name="TaskbarProbe_PositionUnavailable" xml:space="preserve"><value>{0} の位置を取れません</value></data>
+  <data name="TaskbarProbe_MonitorPositionUnavailable" xml:space="preserve"><value>タスクバーのモニターの位置を取れません</value></data>
+  <data name="TaskbarProbe_ButtonsNotFound" xml:space="preserve"><value>タスクバーのボタンが見つかりません</value></data>
+  <data name="TaskbarProbe_DpiSwitchFailed" xml:space="preserve"><value>DPI の扱いを切り替えられません</value></data>
+  <data name="AutoStartRegistration_OpenKeyFailed" xml:space="preserve"><value>レジストリキーを開けません: HKCU\{0}</value></data>
+  <data name="TaskbarProbe_DpiRestoreFailed" xml:space="preserve"><value>DPI の扱いを元へ戻せません</value></data>
+</root>

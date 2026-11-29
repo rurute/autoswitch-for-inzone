@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Windows.Forms;
 using AutoSwitch.Core;
 using AutoSwitch.Hid;
@@ -56,19 +57,23 @@ internal static class Program
 
             if (createError is not null)
             {
-                logger.Write(LogLevel.Warn, $"既定値の設定ファイルを作成できません: {AppPaths.ForLog(createError.Message)}");
+                logger.Write(LogLevel.Warn, string.Format(CultureInfo.CurrentCulture, Strings.Program_CreateDefaultFailed, AppPaths.ForLog(createError.Message)));
             }
             if (created)
             {
-                logger.Write(LogLevel.Info, "既定値の設定ファイルを作成しました。");
+                logger.Write(LogLevel.Info, Strings.Program_DefaultCreated);
             }
             foreach (var warning in loadResult.Warnings)
             {
                 logger.Write(LogLevel.Warn, warning);
             }
+            if (!settings.PlaybackTargetsConfigured)
+            {
+                logger.Write(LogLevel.Warn, Strings.Program_PlaybackNotConfigured);
+            }
 
-            logger.Write(LogLevel.Info, $"AutoSwitch for INZONE {AppVersion.ForLog(AppVersion.Current)} を開始します。");
-            logger.Write(LogLevel.Info, "監視対象: INZONE Buds の USB ドングル（054c:0ec2）");
+            logger.Write(LogLevel.Info, string.Format(CultureInfo.CurrentCulture, Strings.Program_Starting, AppVersion.ForLog(AppVersion.Current)));
+            logger.Write(LogLevel.Info, Strings.Program_Monitoring);
             logger.Write(LogLevel.Info, settings.DescribeCaptureSwitching());
 
             // ドングルを開くのは監視スレッドの最初の問い合わせのとき。ここではハンドルを持たない。
@@ -112,16 +117,16 @@ internal static class Program
             // 監視の停止を確認できなかった終了を、成功として報告しない
             if (!context.MonitorStoppedCleanly)
             {
-                BoundedLog.Write(logger, LogLevel.Error, "終了処理で監視の停止を確認できませんでした。");
+                BoundedLog.Write(logger, LogLevel.Error, Strings.Program_ShutdownUnconfirmed);
                 _exitCode = 1;
             }
 
-            BoundedLog.Write(logger, LogLevel.Info, "AutoSwitch for INZONE を終了します。");
+            BoundedLog.Write(logger, LogLevel.Info, Strings.Program_Exiting);
             return _exitCode;
         }
         catch (Exception ex)
         {
-            Fatal("起動処理で予期しない例外が発生しました", ex);
+            Fatal(Strings.Program_FatalStartup, ex);
             return 1;
         }
         finally
@@ -137,19 +142,19 @@ internal static class Program
     {
         try
         {
-            var state = autoStart.IsEnabled() ? "有効" : "無効";
-            logger.Write(LogLevel.Info, $@"自動起動: {state}（HKCU\{autoStart.KeyPath}）");
+            var state = autoStart.IsEnabled() ? Strings.Program_StateEnabled : Strings.Program_StateDisabled;
+            logger.Write(LogLevel.Info, string.Format(CultureInfo.CurrentCulture, Strings.Program_AutoStartState, state, autoStart.KeyPath));
         }
         catch (Exception ex)
         {
-            logger.Write(LogLevel.Warn, $"自動起動の登録状態を読み取れません: {ex.Message}");
+            logger.Write(LogLevel.Warn, string.Format(CultureInfo.CurrentCulture, Strings.Program_AutoStartStateUnreadable, ex.Message));
         }
     }
 
     // UI スレッドで捕まえ損ねた例外。後片付けを通すため Environment.Exit は使わない
     private static void OnThreadException(object? sender, ThreadExceptionEventArgs e)
     {
-        Fatal("UI スレッドで予期しない例外が発生しました", e.Exception);
+        Fatal(Strings.Program_FatalUiThread, e.Exception);
         _exitCode = 1;
         Application.Exit();
     }
@@ -157,18 +162,18 @@ internal static class Program
     // ここへ来た時点でランタイムはプロセスを終わらせる。残せる範囲で残すだけ
     private static void OnUnhandledException(object? sender, UnhandledExceptionEventArgs e)
     {
-        Fatal("予期しない例外が発生しました", e.ExceptionObject as Exception);
+        Fatal(Strings.Program_FatalUnexpected, e.ExceptionObject as Exception);
     }
 
     private static void Fatal(string headline, Exception? ex)
     {
-        var detail = ex?.Message ?? "詳細不明";
+        var detail = ex?.Message ?? Strings.Program_UnknownDetail;
         if (_logger is not null)
         {
             BoundedLog.Write(_logger, LogLevel.Error, $"{headline}: {detail}");
         }
         MessageBox.Show(
-            $"{headline}。{Environment.NewLine}{Environment.NewLine}{detail}{Environment.NewLine}{Environment.NewLine}ログ: {AppPaths.LogPath}",
+            string.Format(CultureInfo.CurrentCulture, Strings.Program_FatalHeadline, headline) + Environment.NewLine + Environment.NewLine + detail + Environment.NewLine + Environment.NewLine + string.Format(CultureInfo.CurrentCulture, Strings.Program_FatalLogPath, AppPaths.LogPath),
             "AutoSwitch for INZONE",
             MessageBoxButtons.OK,
             MessageBoxIcon.Error);

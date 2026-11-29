@@ -22,7 +22,7 @@ public static class SettingsLoader
 
         if (!File.Exists(path))
         {
-            warnings.Add($"config.json が見つかりません: {path}。既定値で動作します。");
+            warnings.Add(string.Format(CultureInfo.CurrentCulture, Strings.SettingsLoader_NotFound, path));
         }
         else
         {
@@ -40,13 +40,13 @@ public static class SettingsLoader
                     }
                     else if (root.ValueKind != JsonValueKind.Null)
                     {
-                        throw new JsonException("JSON のルートがオブジェクトではありません");
+                        throw new JsonException(Strings.SettingsLoader_RootNotObject);
                     }
                 }
             }
             catch (Exception ex)
             {
-                warnings.Add($"config.json を解析できません: {ex.Message}。既定値で動作します。");
+                warnings.Add(string.Format(CultureInfo.CurrentCulture, Strings.SettingsLoader_ParseFailed, ex.Message));
                 values = new Values();
             }
         }
@@ -58,7 +58,7 @@ public static class SettingsLoader
             .FirstOrDefault();
         if (logLevel is null)
         {
-            warnings.Add($"logLevel が不正です: {values.LogLevel}。既定値 {AppSettings.Default.LogLevel} を使います。");
+            warnings.Add(string.Format(CultureInfo.CurrentCulture, Strings.SettingsLoader_InvalidLogLevel, values.LogLevel, AppSettings.Default.LogLevel));
         }
 
         var settings = new AppSettings(
@@ -150,11 +150,11 @@ public static class SettingsLoader
 
             if (Is(key, "budsDevice"))
             {
-                values.BudsDevice = ReadString(key, value, values.BudsDevice, warnings);
+                values.BudsDevice = ReadOptionalString(key, value, warnings);
             }
             else if (Is(key, "speakerDevice"))
             {
-                values.SpeakerDevice = ReadString(key, value, values.SpeakerDevice, warnings);
+                values.SpeakerDevice = ReadOptionalString(key, value, warnings);
             }
             else if (Is(key, "switchOnConnect"))
             {
@@ -203,7 +203,7 @@ public static class SettingsLoader
             }
             else
             {
-                warnings.Add($"未知の設定キーを無視します: {key}");
+                warnings.Add(string.Format(CultureInfo.CurrentCulture, Strings.SettingsLoader_UnknownKey, key));
             }
         }
     }
@@ -218,11 +218,11 @@ public static class SettingsLoader
             return value.GetString()!;
         }
 
-        warnings.Add($"{key} は空でない文字列で指定してください。既定値を使います。");
+        warnings.Add(string.Format(CultureInfo.CurrentCulture, Strings.SettingsLoader_NotNonEmptyString, key));
         return current;
     }
 
-    // 録音の切り替え先（Issue rurute/inzone-auto-switch#8）。空と空白だけは未設定として警告なしで受け入れ、空文字にそろえる。
+    // 再生・録音の切り替え先（録音は Issue rurute/inzone-auto-switch#8、再生は Issue #6）。空と空白だけは未設定として警告なしで受け入れ、空文字にそろえる。
     // 文字列以外は警告して未設定にする。旧版に無い項目なので、既存の文字列の項目とは空の扱いが違う
     private static string ReadOptionalString(string key, JsonElement value, List<string> warnings)
     {
@@ -232,7 +232,7 @@ public static class SettingsLoader
             return string.IsNullOrWhiteSpace(text) ? string.Empty : text;
         }
 
-        warnings.Add($"{key} は文字列で指定してください。未設定として扱います。");
+        warnings.Add(string.Format(CultureInfo.CurrentCulture, Strings.SettingsLoader_NotString, key));
         return string.Empty;
     }
 
@@ -243,7 +243,7 @@ public static class SettingsLoader
             return value.GetBoolean();
         }
 
-        warnings.Add($"{key} は true / false で指定してください。既定値 {defaultValue} を使います。");
+        warnings.Add(string.Format(CultureInfo.CurrentCulture, Strings.SettingsLoader_NotBool, key, defaultValue));
         return current;
     }
 
@@ -251,13 +251,13 @@ public static class SettingsLoader
     {
         if (!TryReadInt(value, out var parsed))
         {
-            warnings.Add($"{key} は整数で指定してください。既定値 {defaultValue} を使います。");
+            warnings.Add(string.Format(CultureInfo.CurrentCulture, Strings.SettingsLoader_NotInt, key, defaultValue));
             return current;
         }
 
         if (parsed < range.Min || parsed > range.Max)
         {
-            warnings.Add($"{key} は {range.Min} 〜 {range.Max} の範囲で指定してください。既定値 {defaultValue} を使います。");
+            warnings.Add(string.Format(CultureInfo.CurrentCulture, Strings.SettingsLoader_OutOfRange, key, range.Min, range.Max, defaultValue));
             return current;
         }
 
