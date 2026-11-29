@@ -43,7 +43,7 @@
 - 設定とログは exe の場所に関係なく `%LOCALAPPDATA%\AutoSwitchForInzone` に置かれる（`AppPaths.cs`）。自動起動は `Environment.ProcessPath` を Run キーに登録する（`Program.cs:90`）。exe をどこに置いても動くが、置き場所を変えたら自動起動を付け直す必要がある（手順は `docs/operations-minimal-csharp.md` の移動の節）。
 - バージョン番号の元は `Directory.Build.props` の `<Version>`（いまは `0.1.0`）。起動ログとトレイメニューに出る。タグはまだ 1 つもない。
 - ダウンロードした zip を Windows の機能で展開すると、展開したファイルにも「インターネットから来た」印（Mark of the Web）が付き、exe を開くと SmartScreen の警告が出る。zip のプロパティで「許可する」にしてから展開すれば出ない。
-- .NET ランタイムのライセンスと第三者の表示は、復元したランタイムパックにある（`microsoft.netcore.app.runtime.win-x64` の `LICENSE.TXT`・`THIRD-PARTY-NOTICES.TXT`、`microsoft.windowsdesktop.app.runtime.win-x64` の `LICENSE`）。
+- .NET ランタイムのライセンスと第三者の表示は、自己完結の publish で復元したランタイムパック（Windows の NuGet キャッシュ `%USERPROFILE%\.nuget\packages` の下。WSL のホームではない）にある（`microsoft.netcore.app.runtime.win-x64` の `LICENSE.TXT`・`THIRD-PARTY-NOTICES.TXT`、`microsoft.windowsdesktop.app.runtime.win-x64` の `LICENSE`）。
 - CI（`ci.yml`）と `build.yml` は windows-latest、SDK は `global.json`（10.0.300、latestPatch）。
 
 ## 検討した案
@@ -61,8 +61,10 @@
 ### 1. `release.yml`
 
 - トリガー: `push` の `tags: ['v*']`。権限は `contents: write`。runs-on は windows-latest。SDK は `global.json`。
-- 順に行い、どれかが失敗したら Release を作らない（タグのコミットが `main` に含まれることの確かめを最初に行う。下の「Claude の判断」）:
+- 順に行い、どれかが失敗したら Release を作らない:
+  0. **タグの確かめ**: タグのコミットが `origin/main` に含まれる（下の「Claude の判断」）。含まれなければ失敗する。
   1. **版の確かめ**: タグ名から `v` を外したものが、`Directory.Build.props` の `<Version>` と一致する。違えば失敗する（どちらの値だったかをログに出す）。
+  - 0 と 1 は、タグ名（と確かめるコミット）を引数に取るスクリプト（`scripts/` に置く。名前は builder に任せる）にまとめ、workflow はそれを呼ぶ。workflow の外でも、一致・食い違い・`main` に無いコミットを渡して振る舞いを確かめられるようにするため（下の「確かめ方」）。
   2. **リリースノートの確かめ**: `docs/release-notes/v<バージョン>.md` がある。無ければ失敗する。
   3. **テスト**: `dotnet test --solution AutoSwitchForInzone.sln -c Release`（CI と同じ）。
   4. **publish**: `src/AutoSwitch.App/AutoSwitch.App.csproj` を `-c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true`。結果に exe が 1 つだけあり、ほかの dll が無いことを確かめる。
@@ -95,8 +97,9 @@
 ## 確かめ方
 
 - 自動のテストにできる部分は少ない（workflow と zip）。workflow の中の確かめ（版・ノート・exe 1 つ）が、出してはいけないものを止める。
-- この PR の中で、`release.yml` を試しに動かす: 本物の `v*` タグは打たない。試すための一時的なトリガー（例: このブランチへの push、または `workflow_dispatch` を足して外す）で、版の確かめ・テスト・publish・zip・sha256 まで動くことを確かめ、Release の作成はその試しでは行わないか、試しの名前の下書きを作って消す。やり方は builder に任せるが、試しの痕跡（トリガー、タグ、下書き）は PR から外す・消すこと。
-- 版の確かめが食い違いで失敗することを、一度わざと食い違わせて確かめる。
+- **タグの確かめ・版の確かめ（0 と 1）**: スクリプトを手元で直接呼んで確かめる。(a) `v` + `<Version>` で、`main` に含まれるコミット → 通る。(b) `<Version>` と食い違うタグ → 失敗し、両方の値を出す。(c) `main` に含まれないコミット（このブランチの先頭など）→ 失敗する。期待はこの spec の 0 と 1 の定めから決まる。
+- **workflow の 2〜6（ノート・テスト・publish・zip・sha256）**: この PR の中で、試しのための一時的なコミットを足して GitHub Actions で動かす。その一時的なコミットでは、トリガーをこのブランチへの push に変え、タグ名の代わりに `v` + `<Version>` を使い、0（タグの確かめ）と 7（Release の作成）を飛ばす。本物の `v*` タグは打たず、Release も作らない。できた zip と sha256 は workflow の artifact で受け取る。確かめたら、その一時的なコミットを戻すコミットを足し、PR の最終の `release.yml` がタグの push だけで動き、0〜7 をすべて行う形に戻っていることを差分で確かめる。
+- **7（Release の下書きの作成）**: マージ前には動かさない。マージ後の本番のタグで初めて動く。下書きで作るので、失敗しても、出来が悪くても公開されない。やり直しの手順は `docs/release.md` に書く。この限界は PR に書く。
 - 実機（`docs/manual-test-release-zip.md`）: 試しのビルドの zip を落として展開し、起動して、日本語の表示・接続と切断での切り替え・設定画面・自動起動の ON/OFF（登録先が展開した場所の exe になる）を見る。SmartScreen の警告の出方（ブラウザで落として展開したとき）を見る。.NET の無い環境での確認は、用意できれば行う（できなければ限界として書く）。
 - マージ後の本番（`v0.1.0` のタグ）は、HUMAN の確認を取ってから打つ。下書きの zip を確かめて、HUMAN が公開する。
 
