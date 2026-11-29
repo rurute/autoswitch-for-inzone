@@ -1,0 +1,110 @@
+name: Release
+
+# v* のタグを push したら、自己完結の単一ファイルの zip と SHA256 を作り、
+# GitHub の Release を「下書き」で作る（Issue #3）。公開はしない。
+# タグの打ち方と、下書きの確かめ方・公開のしかたは docs/release.md を見ること。
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+defaults:
+  run:
+    shell: pwsh
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          # タグのコミットが origin/main に含まれるかを確かめるため、履歴を全部取る
+          fetch-depth: 0
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      # 0・1: タグのコミットが origin/main にあり、タグ名が Directory.Build.props の Version と一致する
+      - name: Check tag and version
+        id: version
+        run: |
+          $v = & ./scripts/Test-ReleaseTag.ps1 -Tag $env:GITHUB_REF_NAME -Commit $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0 -or -not $v) { throw "タグの確かめに失敗した" }
+          "version=$v" >> $env:GITHUB_OUTPUT
+
+      # 2: リリースノートがある
+      - name: Check release notes
+        run: |
+          $notes = "docs/release-notes/v${{ steps.version.outputs.version }}.md"
+          if (-not (Test-Path -LiteralPath $notes)) { throw "リリースノートが無い: $notes" }
+
+      # 3: テスト（CI と同じ）
+      - name: Test
+        run: dotnet test --solution AutoSwitchForInzone.sln -c Release
+
+      # 4: publish（自己完結、単一ファイル、trim しない）
+      - name: Publish
+        run: |
+          dotnet publish src/AutoSwitch.App/AutoSwitch.App.csproj -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true --output publish
+          if ($LASTEXITCODE -ne 0) { throw "publish に失敗した" }
+          $files = @(Get-ChildItem -Path publish -File -Recurse | Where-Object { $_.Extension -ne '.pdb' })
+          $files | ForEach-Object { Write-Host "publish: $($_.FullName)" }
+          if ($files.Count -ne 1 -or $files[0].Name -ne 'AutoSwitch.App.exe') {
+            throw "publish の結果が AutoSwitch.App.exe だけではない（上の一覧を見ること）"
+          }
+          Write-Host "one-exe check: OK (AutoSwitch.App.exe)"
+
+      # 5: .NET の表示（そのビルドで復元したランタイムパックから）を exe と並べて zip にする
+      - name: Create zip
+        run: |
+          $version = '${{ steps.version.outputs.version }}'
+          $packages = if ($env:NUGET_PACKAGES) { $env:NUGET_PACKAGES } else { Join-Path $HOME '.nuget/packages' }
+
+          function Get-PackDir([string]$id) {
+            $dirs = @(Get-ChildItem -LiteralPath (Join-Path $packages $id) -Directory -ErrorAction Stop)
+            if ($dirs.Count -ne 1) {
+              throw "$id の版のフォルダがちょうど 1 つではない: $($dirs.Name -join ', ')"
+            }
+            Write-Host "runtime pack: $id $($dirs[0].Name)"
+            return $dirs[0].FullName
+          }
+          $netcore = Get-PackDir 'microsoft.netcore.app.runtime.win-x64'
+          $desktop = Get-PackDir 'microsoft.windowsdesktop.app.runtime.win-x64'
+
+          New-Item -ItemType Directory -Path stage | Out-Null
+          Copy-Item publish/AutoSwitch.App.exe stage/
+          Copy-Item LICENSE stage/
+          Copy-Item (Join-Path $netcore 'LICENSE.TXT') stage/dotnet-LICENSE.txt
+          Copy-Item (Join-Path $netcore 'THIRD-PARTY-NOTICES.TXT') stage/dotnet-THIRD-PARTY-NOTICES.txt
+          Copy-Item (Join-Path $desktop 'LICENSE') stage/windowsdesktop-LICENSE.txt
+
+          $zip = "AutoSwitchForInzone-$version-win-x64.zip"
+          Compress-Archive -Path stage/* -DestinationPath $zip
+          Write-Host "zip: $zip"
+
+      # 6: SHA256（<小文字の 16 進> *<ファイル名>、LF 1 つ、BOM なし）
+      - name: Create SHA256
+        run: |
+          $zip = "AutoSwitchForInzone-${{ steps.version.outputs.version }}-win-x64.zip"
+          $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $zip).Hash.ToLowerInvariant()
+          $path = Join-Path $PWD "$zip.sha256"
+          [IO.File]::WriteAllText($path, "$hash *$zip`n", (New-Object System.Text.UTF8Encoding($false)))
+          Write-Host "sha256: $zip.sha256 ($hash)"
+
+      # 7: Release を下書きで作る（同じタグの Release が既にあれば失敗する）
+      - name: Create draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $version = '${{ steps.version.outputs.version }}'
+          $zip = "AutoSwitchForInzone-$version-win-x64.zip"
+          gh release view $env:GITHUB_REF_NAME *> $null
+          if ($LASTEXITCODE -eq 0) { throw "Release が既にある: $env:GITHUB_REF_NAME" }
+          gh release create $env:GITHUB_REF_NAME $zip "$zip.sha256" --draft --verify-tag --title "AutoSwitch for INZONE $version" --notes-file "docs/release-notes/v$version.md"
+          if ($LASTEXITCODE -ne 0) { throw "Release の作成に失敗した" }

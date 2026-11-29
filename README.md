@@ -29,9 +29,9 @@ The app shows no notifications. Everything, including errors, is recorded only i
 
 ## Requirements
 
-- Windows 11
-- .NET 10. The install script builds the app on the spot, so for now you need the **.NET 10 SDK**
+- Windows 11 (x64)
 - The USB dongle of the INZONE Buds plugged in
+- No .NET is needed to use the release zip. You need the **.NET 10 SDK** only to [build from source](#build-from-source)
 
 It has been verified only on the author's setup (Japanese Windows 11, INZONE Buds WF-G700N, with INZONE Hub both running and closed).
 
@@ -41,6 +41,45 @@ The window and the log follow the Windows display language: Japanese if the disp
 
 ## Install
 
+1. Download `AutoSwitchForInzone-<version>-win-x64.zip` from [Releases](https://github.com/rurute/autoswitch-for-inzone/releases).
+2. (Optional) Right-click the zip, open **Properties**, and check **Unblock** if it is shown. This avoids the [SmartScreen warning](#smartscreen-warning).
+3. Extract the zip to any folder you like (for example `%LOCALAPPDATA%\AutoSwitchForInzone\bin`).
+4. Start `AutoSwitch.App.exe`. It is one self-contained file, so nothing else needs to be installed. No administrator rights are needed.
+
+The zip also holds `LICENSE` and the .NET license notices.
+
+The first time you start the app:
+
+1. **The settings window opens automatically.** The playback devices are empty in a new `config.json`, so the app does not switch until you choose them. Candidates are already selected for you: for "When Buds connect", a device whose name contains `INZONE Buds` (a name containing `Game` is preferred); for "When Buds disconnect", the current default playback device (unless that is the Buds). Check them and click **Save**. If you cancel, the window does not open again until the next start.
+2. **Right-click the tray icon and choose "Start at Windows logon"** to turn it on. Starting the app does not register it automatically.
+
+After you click Save, the app **switches right away to match the current state** (within a few seconds, as long as the dongle can be read). You do not need to reconnect the Buds. Editing `config.json` by hand does not trigger this.
+
+The settings and logs are kept in `%LOCALAPPDATA%\AutoSwitchForInzone`, wherever the exe is.
+"Start at Windows logon" registers the path of the exe that is running. If you move the folder later, follow "exe を別のフォルダへ移すとき" in [the operations guide](docs/operations-minimal-csharp.md) (Japanese).
+
+### SmartScreen warning
+
+The exe is not code-signed, so Windows may show "Windows protected your PC". Click **More info**, then **Run anyway**. If you unblock the zip in its Properties before extracting it, the warning does not appear.
+
+To check that the download is intact, compare the hash of the zip with the `.sha256` file attached to the same Release (the comparison is case-insensitive):
+
+```powershell
+Get-FileHash .\AutoSwitchForInzone-<version>-win-x64.zip -Algorithm SHA256
+```
+
+### Update
+
+1. Choose "Exit" in the tray menu.
+2. Replace `AutoSwitch.App.exe` with the new one.
+3. Start it again.
+
+The settings and logs in `%LOCALAPPDATA%\AutoSwitchForInzone` stay as they are.
+
+### Build from source
+
+You need the **.NET 10 SDK**. The runtime is not bundled in this case.
+
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File "<repository>\scripts\Install-TrayApp.ps1"
 Start-Process "$env:LOCALAPPDATA\AutoSwitchForInzone\bin\AutoSwitch.App.exe"
@@ -49,18 +88,12 @@ Start-Process "$env:LOCALAPPDATA\AutoSwitchForInzone\bin\AutoSwitch.App.exe"
 This copies the result of `dotnet publish` to `%LOCALAPPDATA%\AutoSwitchForInzone\bin\`. No administrator rights are needed.
 It is safe to run repeatedly and does not touch `config.json` or the logs. It stops with an error while the app is running, so quit the app from the tray menu (**Exit**) first.
 
-The first time you start the app:
-
-1. **The settings window opens automatically.** The playback devices are empty in a new `config.json`, so the app does not switch until you choose them. Candidates are already selected for you: for "When Buds connect", a device whose name contains `INZONE Buds` (a name containing `Game` is preferred); for "When Buds disconnect", the current default playback device (unless that is the Buds). Check them and click **Save**. If you cancel, the window does not open again until the next start.
-2. **Right-click the tray icon and choose "Start at Windows logon"** to turn it on. Install and launch do not register it automatically.
-
-After you click Save, the app **switches right away to match the current state** (within a few seconds, as long as the dongle can be read). You do not need to reconnect the Buds. Editing `config.json` by hand does not trigger this.
-
 ## Uninstall
 
 1. Clear the check mark of "Start at Windows logon" in the tray menu
 2. Choose "Exit" in the tray menu
-3. Delete `%LOCALAPPDATA%\AutoSwitchForInzone\` (if you do not need the settings and logs)
+3. Delete the folder you extracted the zip to (the exe)
+4. Delete `%LOCALAPPDATA%\AutoSwitchForInzone\` (if you do not need the settings and logs)
 
 The start-at-logon registration is the value `AutoSwitchForInzone` under `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`.
 If you delete the folder without clearing the check mark, delete this value by hand.
@@ -202,6 +235,8 @@ On GitHub Actions, `.github/workflows/ci.yml` builds and tests on every push and
 gh workflow run build.yml -R rurute/autoswitch-for-inzone --ref <branch>
 gh run download -R rurute/autoswitch-for-inzone -D <destination>
 ```
+
+`.github/workflows/release.yml` builds the release zip from a `v<version>` tag. The release procedure is in [docs/release.md](docs/release.md) (Japanese).
 
 | Project | Role |
 |---|---|
