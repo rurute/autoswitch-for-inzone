@@ -6,7 +6,7 @@ name: Release
 
 on:
   push:
-    branches: [feat/release-zip]
+    tags: ['v*']
 
 permissions:
   contents: write
@@ -30,11 +30,12 @@ jobs:
         with:
           global-json-file: global.json
 
-      # 試し: ブランチ上では、csproj の Version をそのまま使う
+      # 0・1: タグのコミットが origin/main にあり、タグ名が Directory.Build.props の Version と一致する
       - name: Check tag and version
         id: version
         run: |
-          $v = (dotnet msbuild src/AutoSwitch.App/AutoSwitch.App.csproj -getProperty:Version).Trim()
+          $v = & ./scripts/Test-ReleaseTag.ps1 -Tag $env:GITHUB_REF_NAME -Commit $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0 -or -not $v) { throw "タグの確かめに失敗した" }
           "version=$v" >> $env:GITHUB_OUTPUT
 
       # 2: リリースノートがある
@@ -96,12 +97,14 @@ jobs:
           [IO.File]::WriteAllText($path, "$hash *$zip`n", (New-Object System.Text.UTF8Encoding($false)))
           Write-Host "sha256: $zip.sha256 ($hash)"
 
-      - name: Upload trial artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: release-trial
-          path: |
-            AutoSwitchForInzone-${{ steps.version.outputs.version }}-win-x64.zip
-            AutoSwitchForInzone-${{ steps.version.outputs.version }}-win-x64.zip.sha256
-          if-no-files-found: error
-          retention-days: 3
+      # 7: Release を下書きで作る（同じタグの Release が既にあれば失敗する）
+      - name: Create draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $version = '${{ steps.version.outputs.version }}'
+          $zip = "AutoSwitchForInzone-$version-win-x64.zip"
+          gh release view $env:GITHUB_REF_NAME *> $null
+          if ($LASTEXITCODE -eq 0) { throw "Release が既にある: $env:GITHUB_REF_NAME" }
+          gh release create $env:GITHUB_REF_NAME $zip "$zip.sha256" --draft --verify-tag --title "AutoSwitch for INZONE $version" --notes-file "docs/release-notes/v$version.md"
+          if ($LASTEXITCODE -ne 0) { throw "Release の作成に失敗した" }
