@@ -30,13 +30,52 @@ Buds をケースへ戻してふたを閉じる → 既定の再生デバイス 
 
 ## 必要なもの
 
-- Windows 11
-- .NET 10。配置スクリプトがその場でビルドするため、いまは **.NET 10 SDK** が必要
+- Windows 11（x64）
 - INZONE Buds の USB ドングルを挿していること
+- 配布する zip を使うなら、.NET は要らない。**.NET 10 SDK** が要るのは、[ソースからビルドする](#ソースからビルドする)ときだけ
 
 動作を確認しているのは、作者の環境（日本語版 Windows 11、INZONE Buds WF-G700N。INZONE Hub は起動した状態と終了した状態の両方）だけである。
 
 ## インストール
+
+1. [Releases](https://github.com/rurute/autoswitch-for-inzone/releases) から `AutoSwitchForInzone-<版>-win-x64.zip` をダウンロードする。
+2. （任意）zip を右クリックして「プロパティ」を開き、「許可する」が出ていればチェックを付ける。[SmartScreen の警告](#smartscreen-の警告)を避けられる。
+3. 好きなフォルダ（例: `%LOCALAPPDATA%\AutoSwitchForInzone\bin`）に展開する。
+4. `AutoSwitch.App.exe` を起動する。1 つで動く exe なので、ほかに入れるものはない。管理者権限は不要。
+
+zip には `LICENSE` と .NET のライセンス表示も入っている。
+
+初めて起動したときは、次のようになる。
+
+1. **切り替え先のデバイスを選んで保存する。** 設定画面が自動で開く。接続時・切断時の再生デバイスの候補があらかじめ選んである（接続時は名前に `INZONE Buds` を含むもの。`Game` を含むものを優先する。切断時はいまの既定の再生デバイス。ただし Buds ならそのデバイスは選ばない）。確かめて「保存」を押す。あとから変えるときは「設定(&S)...」を開く
+2. **トレイアイコンを右クリックして「Windows ログオン時の自動起動(&A)」を選び、チェックを付ける。** 起動では自動登録されない
+
+「保存」を押すと、**いまの状態に合わせてすぐ切り替える**（ドングルが読めれば数秒以内）。Buds をつなぎ直す必要はない。`config.json` を手で書き換えたときは、この動きはしない。
+
+設定とログは、exe をどこに置いても `%LOCALAPPDATA%\AutoSwitchForInzone` に残る。
+自動起動は、動いている exe のパスを登録する。あとでフォルダを動かすときは、[運用手順](docs/operations-minimal-csharp.md)の「exe を別のフォルダへ移すとき」に従う。
+
+### SmartScreen の警告
+
+exe には署名していないので、「Windows によって PC が保護されました」と出ることがある。「詳細情報」を押してから「実行」を押す。展開する前に、zip のプロパティで「許可する」にしておけば出ない。
+
+ダウンロードが壊れていないかは、zip のハッシュを、同じ Release に付いている `.sha256` と比べて確かめる。
+
+```powershell
+Get-FileHash .\AutoSwitchForInzone-<版>-win-x64.zip -Algorithm SHA256
+```
+
+### 新しい版へ上げる
+
+1. トレイメニューで「終了(&X)」を選ぶ。
+2. `AutoSwitch.App.exe` を新しいものに置き換える。
+3. もう一度起動する。
+
+`%LOCALAPPDATA%\AutoSwitchForInzone` の設定とログはそのまま残る。
+
+### ソースからビルドする
+
+**.NET 10 SDK** が要る。この場合、ランタイムは同梱しない。
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File "<リポジトリ>\scripts\Install-TrayApp.ps1"
@@ -46,19 +85,17 @@ Start-Process "$env:LOCALAPPDATA\AutoSwitchForInzone\bin\AutoSwitch.App.exe"
 `dotnet publish` した結果を `%LOCALAPPDATA%\AutoSwitchForInzone\bin\` へ配置する。管理者権限は不要。
 何度実行しても安全で、`config.json` とログには触らない。アプリが動いている間はエラーで止まるので、先にトレイの「終了」で終わらせる。
 
-起動したら、トレイアイコンを右クリックして次の 2 つを行う。
-
-1. **切り替え先のデバイスを選んで保存する。** 初めて起動したときは、設定画面が自動で開く。接続時・切断時の再生デバイスの候補があらかじめ選んである（接続時は名前に `INZONE Buds` を含むもの。`Game` を含むものを優先する。切断時はいまの既定の再生デバイス。ただし Buds ならそのデバイスは選ばない）。確かめて「保存」を押す。あとから変えるときは「設定(&S)...」を開く
-2. **「Windows ログオン時の自動起動(&A)」を選び、チェックを付ける。** 配置や起動では自動登録されない
-
 ## アンインストール
 
 1. トレイメニューで自動起動のチェックを外す
 2. トレイメニューの「終了(&X)」を選ぶ
-3. `%LOCALAPPDATA%\AutoSwitchForInzone\` を消す（設定とログも消えてよければ）
+3. zip を展開したフォルダ（exe）を消す
+4. `%LOCALAPPDATA%\AutoSwitchForInzone\` を消す（設定とログも消えてよければ）
 
 自動起動の登録先は `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` の値 `AutoSwitchForInzone` である。
 チェックを外さずにフォルダを消した場合は、この値を手で消す。
+
+見るべきログの行や、自動起動・exe の移動の詳しい扱いは [運用手順](docs/operations-minimal-csharp.md) にまとめてある。
 
 ## トレイメニュー
 
@@ -187,6 +224,8 @@ GitHub Actions では、push と PR のたびに `.github/workflows/ci.yml` が�
 gh workflow run build.yml -R rurute/autoswitch-for-inzone --ref <ブランチ>
 gh run download -R rurute/autoswitch-for-inzone -D <展開先>
 ```
+
+配布用の zip は、`v<版>` のタグから `.github/workflows/release.yml` が作る。リリースの手順は [docs/release.md](docs/release.md) にある。
 
 | プロジェクト | 役割 |
 |---|---|
