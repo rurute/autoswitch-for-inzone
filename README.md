@@ -62,7 +62,7 @@ The settings and logs are kept in `%LOCALAPPDATA%\AutoSwitchForInzone`, wherever
 
 The exe is not code-signed, so Windows may show "Windows protected your PC". Click **More info**, then **Run anyway**. If you unblock the zip in its Properties before extracting it, the warning does not appear.
 
-To check that the download is intact, compare the hash of the zip with the `.sha256` file attached to the same Release:
+To check that the download is intact, compare the hash of the zip with the `.sha256` file attached to the same Release (the comparison is case-insensitive):
 
 ```powershell
 Get-FileHash .\AutoSwitchForInzone-<version>-win-x64.zip -Algorithm SHA256

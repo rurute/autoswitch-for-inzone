@@ -59,7 +59,7 @@ zip には `LICENSE` と .NET のライセンス表示も入っている。
 
 exe には署名していないので、「Windows によって PC が保護されました」と出ることがある。「詳細情報」を押してから「実行」を押す。展開する前に、zip のプロパティで「許可する」にしておけば出ない。
 
-ダウンロードが壊れていないかは、zip のハッシュを、同じ Release に付いている `.sha256` と比べて確かめる。
+ダウンロードが壊れていないかは、zip のハッシュを、同じ Release に付いている `.sha256` と比べて確かめる（大文字・小文字は区別しない）。
 
 ```powershell
 Get-FileHash .\AutoSwitchForInzone-<版>-win-x64.zip -Algorithm SHA256

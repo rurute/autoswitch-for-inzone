@@ -22,9 +22,9 @@
 
 4. GitHub の Actions で、Release の run が完了するのを待つ。失敗したら下の「やり直し」へ。
 5. **下書きを確かめる**: Releases の下書きを開き、zip と `.sha256` を落とす。
-   1. SHA256 を確かめる。`Get-FileHash -Algorithm SHA256 <zip>` の値が、`.sha256` の 16 進と一致する。
+   1. SHA256 を確かめる。`Get-FileHash -Algorithm SHA256 <zip>` の値が、`.sha256` の 16 進と一致する（大文字・小文字は区別しない）。
    2. 展開する。直下に `AutoSwitch.App.exe`、`LICENSE`、`dotnet-LICENSE.txt`、`dotnet-THIRD-PARTY-NOTICES.txt`、`windowsdesktop-LICENSE.txt` があり、フォルダを挟んでいない。pdb が無い。
-   3. 起動を確かめる。インストール済みのアプリがあれば先に終了する（二重起動はできない）。起動ログの先頭が `AutoSwitch for INZONE <版>+<7 文字> を開始します。` になる。可能なら .NET を入れていない環境でも起動を確かめる。
+   3. 起動を確かめる。インストール済みのアプリがあれば先に終了する（二重起動はできない）。起動ログに `[INFO] AutoSwitch for INZONE <版>+<7 文字> を開始します。` の行が出る。可能なら .NET を入れていない環境でも起動を確かめる。
    4. タイトルが `AutoSwitch for INZONE <版>`、本文が `docs/release-notes/v<版>.md` と同じであることを見る。
 6. 問題がなければ、下書きを**公開する**。
 
