@@ -26,4 +26,3 @@ git checkout -- Directory.Build.props
 Run 'e1' '0.1.0' 'origin/main' 1 $null
 Run 'e2' 'V0.1.0' 'origin/main' 1 $null
 if ($fail -gt 0) { Write-Host "$fail case(s) failed"; exit 1 }
-exit 0
