@@ -4,7 +4,7 @@ $script = Join-Path $PWD 'scripts\Test-ReleaseTag.ps1'
 $fail = 0
 function Run($name, $tag, $commit, $expCode, $expOut) {
   Write-Host "=== case $name ($exe): -Tag $tag -Commit $commit"
-  $o = @(& $exe -NoProfile -ExecutionPolicy Bypass -File $script -Tag $tag -Commit $commit 2>&1)
+  $o = & $exe -NoProfile -ExecutionPolicy Bypass -File $script -Tag $tag -Commit $commit 2>&1
   $code = $LASTEXITCODE
   Write-Host "exit code: $code"
   Write-Host "output:"
