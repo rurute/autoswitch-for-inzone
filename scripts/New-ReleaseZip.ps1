@@ -4,8 +4,10 @@
 
 .DESCRIPTION
   1. src/AutoSwitch.App を -r win-x64 -p:PublishAot=true で publish する。AOT・trim の警告が 1 件でもあれば失敗する。
-  2. 結果が AutoSwitch.App.exe 1 つだけ（pdb は数えない）であることと、exe に app.manifest
-     （コモンコントロール v6・DPI の扱い）が入っていることを確かめる。
+  2. 結果が AutoSwitch.App.exe 1 つだけ（pdb と、言語ごとの *.resources.dll は数えない）であることと、exe に app.manifest
+     （コモンコントロール v6・DPI の扱い）と日本語の文言が入っていることを確かめる。
+     起動するプロジェクト自身の ja\*.resources.dll は、ILCompiler が exe に取り込んだうえで publish の結果にも写される
+     （SDK の Microsoft.NETCore.Native.Publish.targets の IntermediateSatelliteAssembliesWithTargetPath）。exe だけで足りるので zip には入れない。
   3. exe、LICENSE、.NET の表示（そのビルドで使ったパックの LICENSE.TXT と THIRD-PARTY-NOTICES.TXT）を、
      フォルダを挟まずに AutoSwitchForInzone-<Version>-win-x64.zip へ詰める。
   失敗したら例外で止まる。作った zip のパスを出力する。
@@ -59,10 +61,10 @@ if ($warnings.Count -gt 0) {
 Write-Host 'AOT warnings: 0'
 
 # --- 2) 結果の確かめ -----------------------------------------------------------
-$files = @(Get-ChildItem -LiteralPath $publishDir -File -Recurse | Where-Object { $_.Extension -ne '.pdb' })
+$files = @(Get-ChildItem -LiteralPath $publishDir -File -Recurse | Where-Object { $_.Extension -ne '.pdb' -and $_.Name -notlike '*.resources.dll' })
 $files | ForEach-Object { Write-Host "publish: $($_.FullName) ($([math]::Round($_.Length / 1MB, 2)) MiB)" }
 if ($files.Count -ne 1 -or $files[0].Name -ne 'AutoSwitch.App.exe') {
-    throw 'publish の結果が AutoSwitch.App.exe だけではない（上の一覧を見ること）'
+    throw 'publish の結果が AutoSwitch.App.exe だけではない（pdb と *.resources.dll を除く。上の一覧を見ること）'
 }
 $exe = $files[0]
 
@@ -76,6 +78,26 @@ foreach ($marker in 'Microsoft.Windows.Common-Controls', '<dpiAwareness') {
     }
 }
 Write-Host 'manifest: OK'
+
+# 日本語の文言が exe に入っているか。各プロジェクトの Strings.ja.resx から 1 つずつ値を取り、
+# exe の中に UTF-8 のまま入っているかを見る（.resources の文字列は UTF-8 で書かれる）
+foreach ($project in 'AutoSwitch.App', 'AutoSwitch.Core', 'AutoSwitch.Hid') {
+    [xml]$resx = Get-Content -LiteralPath (Join-Path $root "src\$project\Strings.ja.resx") -Encoding UTF8
+    $value = @($resx.root.data | Where-Object { $_.value -match '[\u3040-\u30ff]' -and $_.value.Length -ge 8 })[0].value
+    $needle = [Text.Encoding]::UTF8.GetBytes($value)
+    $found = $false
+    for ($i = [Array]::IndexOf($bytes, $needle[0]); $i -ge 0 -and $i -le $bytes.Length - $needle.Length; $i = [Array]::IndexOf($bytes, $needle[0], $i + 1)) {
+        $match = $true
+        for ($j = 1; $j -lt $needle.Length; $j++) {
+            if ($bytes[$i + $j] -ne $needle[$j]) { $match = $false; break }
+        }
+        if ($match) { $found = $true; break }
+    }
+    if (-not $found) {
+        throw "exe に $project の日本語の文言が入っていない（'$value' が見つからない）"
+    }
+}
+Write-Host 'ja resources: OK'
 
 # --- 3) .NET の表示 -----------------------------------------------------------
 # そのビルドで復元したパックから取る。AOT のときは、どのパックにライセンスがあるかを順に探す
