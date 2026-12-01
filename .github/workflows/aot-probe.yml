@@ -59,6 +59,15 @@ jobs:
               $lines += "| $kind | $($_.Name) | $([math]::Round($_.Length / 1MB, 2)) |"
             }
           }
+          # 配布の zip の大きさの目安。release.yml と同じ Compress-Archive で exe だけを詰める（ライセンス表示は数十 KB なので含めない）
+          $lines += ''
+          $lines += '| 形 | zip | MB |'
+          $lines += '|---|---|---|'
+          foreach ($kind in 'aot', 'jit') {
+            $zip = "probe-$kind.zip"
+            Compress-Archive -Path "out/$kind/AotProbe.exe" -DestinationPath $zip -Force
+            $lines += "| $kind | $zip | $([math]::Round((Get-Item $zip).Length / 1MB, 2)) |"
+          }
           $warnings = @(Select-String -Path aot-publish.log -Pattern 'warning (IL|SYSLIB)\d+' | ForEach-Object { $_.Line.Trim() } | Sort-Object -Unique)
           $lines += ''
           $lines += "### AOT・trim の警告: $($warnings.Count) 件"
