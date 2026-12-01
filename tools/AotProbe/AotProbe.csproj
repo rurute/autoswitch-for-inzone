@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Native AOT の試作（製品には含めない）。トレイ版から画面を除いた監視だけを、製品と同じ
+    Core・Hid・Audio で動かし、exe の大きさとメモリを測る。
+    publish のしかたで 2 通りに作り、比べる（.github/workflows/aot-probe.yml）:
+      - AOT: -p:PublishAot=true
+      - JIT: 自己完結の単一ファイル（製品の publish と同じ形。WinForms と WPF を含まない点だけが違う）
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <RootNamespace>AotProbe</RootNamespace>
+    <!-- 試作なので、AOT・trim の警告はビルドを止めずに一覧として残す（workflow がまとめて表示する） -->
+    <IlcTreatWarningsAsErrors>false</IlcTreatWarningsAsErrors>
+    <ILLinkTreatWarningsAsErrors>false</ILLinkTreatWarningsAsErrors>
+    <TrimmerSingleWarn>false</TrimmerSingleWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\AutoSwitch.Core\AutoSwitch.Core.csproj" />
+    <ProjectReference Include="..\..\src\AutoSwitch.Hid\AutoSwitch.Hid.csproj" />
+    <ProjectReference Include="..\..\src\AutoSwitch.Audio\AutoSwitch.Audio.csproj" />
+  </ItemGroup>
+</Project>
