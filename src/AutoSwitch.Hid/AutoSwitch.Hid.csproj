@@ -2,6 +2,8 @@
   <PropertyGroup>
     <TargetFramework>net10.0-windows</TargetFramework>
     <RootNamespace>AutoSwitch.Hid</RootNamespace>
+    <!-- 配布する exe は Native AOT。AOT・trim で動かないコードを書いたら、ビルドの時点で警告（TreatWarningsAsErrors でエラー）にする -->
+    <IsAotCompatible>true</IsAotCompatible>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\AutoSwitch.Core\AutoSwitch.Core.csproj" />

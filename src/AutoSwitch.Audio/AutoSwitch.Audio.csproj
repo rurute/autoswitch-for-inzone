@@ -4,5 +4,7 @@
     <RootNamespace>AutoSwitch.Audio</RootNamespace>
     <!-- GeneratedComInterface のソース生成に必要 -->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- 配布する exe は Native AOT。AOT・trim で動かないコードを書いたら、ビルドの時点で警告（TreatWarningsAsErrors でエラー）にする -->
+    <IsAotCompatible>true</IsAotCompatible>
   </PropertyGroup>
 </Project>

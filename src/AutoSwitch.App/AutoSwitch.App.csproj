@@ -8,6 +8,12 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <!-- DPI の扱い（システム）とコモンコントロール v6 -->
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- 配布する exe は Native AOT（scripts/New-ReleaseZip.ps1 が -p:PublishAot=true で publish する）。
+         ソースからのビルド（Install-TrayApp.ps1・build.yml）はフレームワーク依存のままにするので PublishAot は既定にしない。
+         代わりに、AOT・trim で動かないコードはビルドの時点で警告（TreatWarningsAsErrors でエラー）にする -->
+    <EnableAotAnalyzer>true</EnableAotAnalyzer>
+    <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
+    <EnableSingleFileAnalyzer>true</EnableSingleFileAnalyzer>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\AutoSwitch.Core\AutoSwitch.Core.csproj" />

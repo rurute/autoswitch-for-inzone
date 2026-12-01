@@ -2,6 +2,8 @@
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <RootNamespace>AutoSwitch.Core</RootNamespace>
+    <!-- 配布する exe は Native AOT。AOT・trim で動かないコードを書いたら、ビルドの時点で警告（TreatWarningsAsErrors でエラー）にする -->
+    <IsAotCompatible>true</IsAotCompatible>
   </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="AutoSwitch.Core.Tests" />
