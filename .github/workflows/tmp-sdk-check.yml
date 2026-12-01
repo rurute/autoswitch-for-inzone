@@ -1,0 +1,44 @@
+name: tmp-sdk-check
+
+# 一時的な確認用（global.json の SDK を上げたあと、CI と release.yml の publish が通るか）。確認後に消す。
+
+on:
+  push:
+    branches: ['claude/focused-dijkstra-xkreey']
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: pwsh
+
+jobs:
+  check:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - run: dotnet --version
+      - name: Test (ci.yml と同じ)
+        run: dotnet test --solution AutoSwitchForInzone.sln -c Release
+      - name: Publish (build.yml と同じ)
+        run: |
+          dotnet publish src/AutoSwitch.App/AutoSwitch.App.csproj -c Release --output publish-fd
+          if ($LASTEXITCODE -ne 0) { throw "publish に失敗した" }
+      - name: Publish (release.yml と同じ)
+        run: |
+          dotnet publish src/AutoSwitch.App/AutoSwitch.App.csproj -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true --output publish
+          if ($LASTEXITCODE -ne 0) { throw "publish に失敗した" }
+          Get-ChildItem -Path publish -File | ForEach-Object { Write-Host "publish: $($_.Name)" }
+      - name: Runtime pack versions (release.yml の Get-PackDir と同じ)
+        run: |
+          $packages = if ($env:NUGET_PACKAGES) { $env:NUGET_PACKAGES } else { Join-Path $HOME '.nuget/packages' }
+          foreach ($id in 'microsoft.netcore.app.runtime.win-x64', 'microsoft.windowsdesktop.app.runtime.win-x64') {
+            $dirs = @(Get-ChildItem -LiteralPath (Join-Path $packages $id) -Directory -ErrorAction Stop)
+            Write-Host "runtime pack: $id $($dirs.Name -join ', ')"
+            foreach ($d in $dirs) { if ([version]$d.Name -lt [version]'10.0.14') { throw "$id $($d.Name) は 10.0.14 より古い" } }
+          }
+          Get-ChildItem -Path src/AutoSwitch.App/obj -Recurse -Filter '*.runtimeconfig.json' | ForEach-Object { Write-Host $_.FullName; Get-Content $_.FullName }
