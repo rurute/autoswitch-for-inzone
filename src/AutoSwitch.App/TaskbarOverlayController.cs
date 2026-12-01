@@ -11,7 +11,7 @@ internal interface IOverlaySurface
     int Dpi { get; }
 
     /// <summary>bounds（物理ピクセルの画面座標）に image を出し、手前へ置き直す。image はこの呼び出しの間だけ使い、持ち続けない。</summary>
-    void ShowAt(Rectangle bounds, Bitmap image);
+    void ShowAt(Rectangle bounds, PixelImage image);
 
     void Hide();
 }
@@ -43,7 +43,7 @@ internal sealed class TaskbarOverlayController : IDisposable
 
     // ここから下は UI スレッドだけが触る
     private bool _lightTheme;
-    private Bitmap? _image;
+    private PixelImage? _image;
     private int _imageLevel;
     private bool _imageLightTheme;
     private int _imageDpi;
@@ -204,7 +204,7 @@ internal sealed class TaskbarOverlayController : IDisposable
         _themeStale = true;
     }
 
-    /// <summary>UI スレッドから呼ぶ。作ったビットマップを捨てる。窓は持ち主が破棄する。</summary>
+    /// <summary>UI スレッドから呼ぶ。作った画像を手放す。窓は持ち主が破棄する。</summary>
     public void Dispose()
     {
         if (_disposed)
@@ -213,19 +213,11 @@ internal sealed class TaskbarOverlayController : IDisposable
         }
 
         _disposed = true;
-        try
-        {
-            _image?.Dispose();
-            _image = null;
-        }
-        catch (Exception ex)
-        {
-            Fail(ex);
-        }
+        _image = null;
     }
 
-    /// <summary>出す値・テーマ・dpi が変わったときだけ描き直し、前のビットマップを捨てる。</summary>
-    private Bitmap EnsureImage(int level, int dpi)
+    /// <summary>出す値・テーマ・dpi が変わったときだけ描き直す。</summary>
+    private PixelImage EnsureImage(int level, int dpi)
     {
         if (_themeStale)
         {
@@ -239,7 +231,6 @@ internal sealed class TaskbarOverlayController : IDisposable
         }
 
         var image = BatteryOverlayRenderer.Render(level, _lightTheme, dpi);
-        _image?.Dispose();
         _image = image;
         _imageLevel = level;
         _imageLightTheme = _lightTheme;

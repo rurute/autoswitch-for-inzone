@@ -12,7 +12,7 @@ public sealed class TrayIconsTests
     [Fact]
     public void 接続_紫のタイルに白いヘッドホン()
     {
-        using var bitmap = TrayIcons.Render(HeadsetState.Connected, 16);
+        var bitmap = TrayIcons.Render(HeadsetState.Connected, 16);
 
         AssertNear(Color.FromArgb(0x9d, 0x7b, 0xff), bitmap.GetPixel(1, 8));
         AssertNear(Color.White, bitmap.GetPixel(4, 10));
@@ -21,7 +21,7 @@ public sealed class TrayIconsTests
     [Fact]
     public void 切断_灰色のタイルに白いヘッドホン()
     {
-        using var bitmap = TrayIcons.Render(HeadsetState.Disconnected, 16);
+        var bitmap = TrayIcons.Render(HeadsetState.Disconnected, 16);
 
         AssertNear(Color.FromArgb(0x8b, 0x91, 0x99), bitmap.GetPixel(1, 8));
         AssertNear(Color.White, bitmap.GetPixel(4, 10));
@@ -30,7 +30,7 @@ public sealed class TrayIconsTests
     [Fact]
     public void 不明_タイルを塗らず灰色で描く()
     {
-        using var bitmap = TrayIcons.Render(HeadsetState.Unknown, 16);
+        var bitmap = TrayIcons.Render(HeadsetState.Unknown, 16);
 
         Assert.Equal(0, bitmap.GetPixel(8, 8).A);
         AssertNear(Color.FromArgb(0x9a, 0xa0, 0xa8), bitmap.GetPixel(4, 10));
@@ -41,9 +41,9 @@ public sealed class TrayIconsTests
     {
         using var icons = new TrayIcons();
 
-        Assert.NotSame(icons.For(HeadsetState.Connected), icons.For(HeadsetState.Disconnected));
-        Assert.NotSame(icons.For(HeadsetState.Connected), icons.For(HeadsetState.Unknown));
-        Assert.NotSame(icons.For(HeadsetState.Disconnected), icons.For(HeadsetState.Unknown));
+        Assert.NotEqual(icons.For(HeadsetState.Connected), icons.For(HeadsetState.Disconnected));
+        Assert.NotEqual(icons.For(HeadsetState.Connected), icons.For(HeadsetState.Unknown));
+        Assert.NotEqual(icons.For(HeadsetState.Disconnected), icons.For(HeadsetState.Unknown));
     }
 
     private static void AssertNear(Color expected, Color actual)

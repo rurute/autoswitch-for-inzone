@@ -1,13 +1,10 @@
 using System.Drawing;
-using System.Drawing.Drawing2D;
-using System.Drawing.Imaging;
-using System.Drawing.Text;
 using AutoSwitch.Core;
 
 namespace AutoSwitch.App;
 
 /// <summary>
-/// タスクバーの残量表示（左にヘッドホンの絵、右に「78%」）を、背景が透明なビットマップに描く。
+/// タスクバーの残量表示（左にヘッドホンの絵、右に「78%」）を、背景が透明な画像に描く（GDI+）。
 /// 絵と文字はダークのタスクバーで白、ライトで黒。残量が少ないときは数字と % だけオレンジにする。
 /// 大きさは 96 dpi を基準に dpi に合わせて拡大する。
 /// </summary>
@@ -24,9 +21,9 @@ internal static class BatteryOverlayRenderer
     private const float BasePadding = 1f;
 
     /// <summary>
-    /// 呼び出し側が Dispose する。PixelFormat は UpdateLayeredWindow に渡せる Format32bppPArgb。
+    /// 描いた結果（premultiplied な BGRA。UpdateLayeredWindow にそのまま渡せる）を返す。
     /// </summary>
-    public static Bitmap Render(int level, bool lightTheme, int dpi)
+    public static PixelImage Render(int level, bool lightTheme, int dpi)
     {
         var scale = dpi / 96f;
         var height = BaseHeight * dpi / 96;
@@ -40,80 +37,58 @@ internal static class BatteryOverlayRenderer
             : foreground;
         var text = $"{level}%";
 
-        using var font = new Font("Segoe UI", BaseFontSize * scale, FontStyle.Regular, GraphicsUnit.Pixel);
-        using var format = (StringFormat)StringFormat.GenericTypographic.Clone();
-        format.FormatFlags |= StringFormatFlags.NoWrap;
-        format.LineAlignment = StringAlignment.Center;
+        using var font = new GdiPlusFont("Segoe UI", BaseFontSize * scale);
+        using var format = GdiPlusStringFormat.TypographicNoWrapCentered();
 
         var textWidth = MeasureTextWidth(text, font, format);
         var width = (int)Math.Ceiling(padding + glyphSide + gap + textWidth + padding);
 
-        var bitmap = new Bitmap(width, height, PixelFormat.Format32bppPArgb);
-        try
-        {
-            using var graphics = Graphics.FromImage(bitmap);
-            graphics.Clear(Color.Transparent);
-            graphics.SmoothingMode = SmoothingMode.AntiAlias;
-            graphics.PixelOffsetMode = PixelOffsetMode.HighQuality;
-            // 透過の上に描くので ClearType は使わない（色のにじみが縁に残る）
-            graphics.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
+        using var canvas = new GdiPlusCanvas(width, height, premultiplied: true);
+        canvas.Clear(Color.Transparent);
+        canvas.SetAntiAlias();
+        canvas.SetPixelOffsetHighQuality();
+        // 透過の上に描くので ClearType は使わない（色のにじみが縁に残る）
+        canvas.SetTextAntiAliasGridFit();
 
-            var glyphTop = (height - glyphSide) / 2f;
-            var state = graphics.Save();
-            graphics.TranslateTransform(padding, glyphTop);
-            graphics.ScaleTransform(glyphSide / 16f, glyphSide / 16f);
-            DrawHeadphones(graphics, foreground);
-            graphics.Restore(state);
+        var glyphTop = (height - glyphSide) / 2f;
+        var state = canvas.Save();
+        canvas.Translate(padding, glyphTop);
+        canvas.Scale(glyphSide / 16f, glyphSide / 16f);
+        HeadphonesGlyph.Draw(canvas, foreground);
+        canvas.Restore(state);
 
-            using var brush = new SolidBrush(textColor);
-            var textLeft = padding + glyphSide + gap;
-            graphics.DrawString(text, font, brush, new RectangleF(textLeft, 0f, textWidth + padding, height), format);
+        var textLeft = padding + glyphSide + gap;
+        canvas.DrawString(text, font, textColor, new RectangleF(textLeft, 0f, textWidth + padding, height), format);
 
-            return bitmap;
-        }
-        catch
-        {
-            bitmap.Dispose();
-            throw;
-        }
+        return canvas.ToPixelImage();
     }
 
-    private static float MeasureTextWidth(string text, Font font, StringFormat format)
+    private static float MeasureTextWidth(string text, GdiPlusFont font, GdiPlusStringFormat format)
     {
-        using var probe = new Bitmap(1, 1, PixelFormat.Format32bppPArgb);
-        using var graphics = Graphics.FromImage(probe);
-        graphics.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
-        return graphics.MeasureString(text, font, PointF.Empty, format).Width;
+        using var probe = new GdiPlusCanvas(1, 1, premultiplied: true);
+        probe.SetTextAntiAliasGridFit();
+        return probe.MeasureStringWidth(text, font, format);
     }
+}
 
-    // TrayIcons と同じヘッドホンの形（16 単位のグリッド）。タイルは描かない
-    private static void DrawHeadphones(Graphics graphics, Color color)
+/// <summary>
+/// ヘッドホンの形（16 単位のグリッド）。トレイのアイコン（タイルの上）と残量表示（タイルなし）で同じものを描く。
+/// </summary>
+internal static class HeadphonesGlyph
+{
+    public static void Draw(GdiPlusCanvas canvas, Color color)
     {
-        using (var band = new GraphicsPath())
-        using (var pen = new Pen(color, 1.9f) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round })
+        using (var band = new GdiPlusPath())
         {
             band.AddLine(3.2f, 9.6f, 3.2f, 8.2f);
             band.AddArc(3.2f, 3.4f, 9.6f, 9.6f, 180f, 180f);
             band.AddLine(12.8f, 8.2f, 12.8f, 9.6f);
-            graphics.DrawPath(pen, band);
+            canvas.DrawPath(band, color, 1.9f, roundEnds: true);
         }
 
-        using var brush = new SolidBrush(color);
-        using var left = RoundedRectangle(1.6f, 8.6f, 3.8f, 5.8f, 1.3f);
-        using var right = RoundedRectangle(10.6f, 8.6f, 3.8f, 5.8f, 1.3f);
-        graphics.FillPath(brush, left);
-        graphics.FillPath(brush, right);
-    }
-
-    private static GraphicsPath RoundedRectangle(float x, float y, float width, float height, float radius)
-    {
-        var diameter = radius * 2f;
-        var path = new GraphicsPath();
-        path.AddArc(x, y, diameter, diameter, 180f, 90f);
-        path.AddArc(x + width - diameter, y, diameter, diameter, 270f, 90f);
-        path.AddArc(x + width - diameter, y + height - diameter, diameter, diameter, 0f, 90f);
-        path.AddArc(x, y + height - diameter, diameter, diameter, 90f, 90f);
-        path.CloseFigure();
-        return path;
+        using var left = GdiPlusPath.RoundedRectangle(1.6f, 8.6f, 3.8f, 5.8f, 1.3f);
+        using var right = GdiPlusPath.RoundedRectangle(10.6f, 8.6f, 3.8f, 5.8f, 1.3f);
+        canvas.FillPath(left, color);
+        canvas.FillPath(right, color);
     }
 }

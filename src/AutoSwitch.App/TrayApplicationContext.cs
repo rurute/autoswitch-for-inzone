@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Drawing;
 using System.Windows.Forms;
 using AutoSwitch.Core;
 
@@ -74,7 +75,7 @@ internal sealed class TrayApplicationContext : ApplicationContext
             SyncAutoStartCheck();
 
             _notifyIcon.ContextMenuStrip = _menu;
-            _notifyIcon.Icon = _icons.For(engine.State);
+            _notifyIcon.Icon = Icon.FromHandle(_icons.For(engine.State));
             _notifyIcon.Text = TooltipFor(engine.State);
             _notifyIcon.DoubleClick += OnNotifyIconDoubleClick;
             _notifyIcon.Visible = true;
@@ -169,7 +170,7 @@ internal sealed class TrayApplicationContext : ApplicationContext
             return;
         }
 
-        _notifyIcon.Icon = _icons.For(state);
+        _notifyIcon.Icon = Icon.FromHandle(_icons.For(state));
         _notifyIcon.Text = TooltipFor(state);
     }
 

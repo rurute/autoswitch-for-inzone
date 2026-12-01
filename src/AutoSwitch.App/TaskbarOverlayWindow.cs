@@ -51,7 +51,7 @@ internal sealed class TaskbarOverlayWindow : NativeWindow, IOverlaySurface, IDis
         }
     }
 
-    public void ShowAt(Rectangle bounds, Bitmap image)
+    public void ShowAt(Rectangle bounds, PixelImage image)
     {
         ThrowIfDisposed();
         WithPerMonitorDpi(() =>
@@ -107,8 +107,8 @@ internal sealed class TaskbarOverlayWindow : NativeWindow, IOverlaySurface, IDis
         base.WndProc(ref m);
     }
 
-    /// <summary>image（Format32bppPArgb）を、位置 location に、透過を保ったまま窓の中身として描く。</summary>
-    private void Draw(Point location, Bitmap image)
+    /// <summary>image（premultiplied な BGRA）を、位置 location に、透過を保ったまま窓の中身として描く。</summary>
+    private void Draw(Point location, PixelImage image)
     {
         var screenDc = NativeMethods.GetDC(IntPtr.Zero);
         if (screenDc == IntPtr.Zero)
@@ -126,7 +126,7 @@ internal sealed class TaskbarOverlayWindow : NativeWindow, IOverlaySurface, IDis
 
             try
             {
-                var bitmap = image.GetHbitmap(Color.FromArgb(0));
+                var bitmap = CreateBitmap(screenDc, image);
                 try
                 {
                     var previous = NativeMethods.SelectObject(memoryDc, bitmap);
@@ -168,6 +168,33 @@ internal sealed class TaskbarOverlayWindow : NativeWindow, IOverlaySurface, IDis
         {
             NativeMethods.ReleaseDC(IntPtr.Zero, screenDc);
         }
+    }
+
+    /// <summary>
+    /// image を写した 32 ビットの DIB を作る（上の行から並べる）。UpdateLayeredWindow の AC_SRC_ALPHA は premultiplied を求めるので、
+    /// image のバイトをそのまま写す。呼び出し側が DeleteObject する。
+    /// </summary>
+    private static IntPtr CreateBitmap(IntPtr dc, PixelImage image)
+    {
+        var header = new NativeMethods.BITMAPINFOHEADER
+        {
+            biSize = Marshal.SizeOf<NativeMethods.BITMAPINFOHEADER>(),
+            biWidth = image.Width,
+            // 負の高さで、上の行から並ぶ DIB になる
+            biHeight = -image.Height,
+            biPlanes = 1,
+            biBitCount = 32,
+            biCompression = NativeMethods.BI_RGB,
+        };
+
+        var bitmap = NativeMethods.CreateDIBSection(dc, ref header, NativeMethods.DIB_RGB_COLORS, out var bits, IntPtr.Zero, 0);
+        if (bitmap == IntPtr.Zero || bits == IntPtr.Zero)
+        {
+            throw new Win32Exception(Strings.TaskbarOverlayWindow_MemoryDcFailed);
+        }
+
+        image.CopyTo(bits);
+        return bitmap;
     }
 
     private void ThrowIfDisposed() => ObjectDisposedException.ThrowIf(_disposed, this);
