@@ -1,6 +1,6 @@
 name: Release
 
-# v* のタグを push したら、自己完結の単一ファイルの zip と SHA256 を作り、
+# v* のタグを push したら、Native AOT の exe を詰めた zip と SHA256 を作り、
 # GitHub の Release を「下書き」で作る（Issue #3）。公開はしない。
 # タグの打ち方と、下書きの確かめ方・公開のしかたは docs/release.md を見ること。
 
@@ -48,45 +48,13 @@ jobs:
       - name: Test
         run: dotnet test --solution AutoSwitchForInzone.sln -c Release
 
-      # 4: publish（自己完結、単一ファイル、trim しない）
-      - name: Publish
+      # 4・5: Native AOT で publish し、exe とライセンス表示を zip にする（scripts/New-ReleaseZip.ps1）。
+      # AOT・trim の警告が 1 件でもある、exe が 1 つでない、exe に app.manifest が無い、.NET の表示が見つからない、のどれかで止まる
+      - name: Publish and create zip
         run: |
-          dotnet publish src/AutoSwitch.App/AutoSwitch.App.csproj -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true --output publish
-          if ($LASTEXITCODE -ne 0) { throw "publish に失敗した" }
-          $files = @(Get-ChildItem -Path publish -File -Recurse | Where-Object { $_.Extension -ne '.pdb' })
-          $files | ForEach-Object { Write-Host "publish: $($_.FullName)" }
-          if ($files.Count -ne 1 -or $files[0].Name -ne 'AutoSwitch.App.exe') {
-            throw "publish の結果が AutoSwitch.App.exe だけではない（上の一覧を見ること）"
-          }
-          Write-Host "one-exe check: OK (AutoSwitch.App.exe)"
-
-      # 5: .NET の表示（そのビルドで復元したランタイムパックから）を exe と並べて zip にする
-      - name: Create zip
-        run: |
-          $version = '${{ steps.version.outputs.version }}'
-          $packages = if ($env:NUGET_PACKAGES) { $env:NUGET_PACKAGES } else { Join-Path $HOME '.nuget/packages' }
-
-          function Get-PackDir([string]$id) {
-            $dirs = @(Get-ChildItem -LiteralPath (Join-Path $packages $id) -Directory -ErrorAction Stop)
-            if ($dirs.Count -ne 1) {
-              throw "$id の版のフォルダがちょうど 1 つではない: $($dirs.Name -join ', ')"
-            }
-            Write-Host "runtime pack: $id $($dirs[0].Name)"
-            return $dirs[0].FullName
-          }
-          $netcore = Get-PackDir 'microsoft.netcore.app.runtime.win-x64'
-          $desktop = Get-PackDir 'microsoft.windowsdesktop.app.runtime.win-x64'
-
-          New-Item -ItemType Directory -Path stage | Out-Null
-          Copy-Item publish/AutoSwitch.App.exe stage/
-          Copy-Item LICENSE stage/
-          Copy-Item (Join-Path $netcore 'LICENSE.TXT') stage/dotnet-LICENSE.txt
-          Copy-Item (Join-Path $netcore 'THIRD-PARTY-NOTICES.TXT') stage/dotnet-THIRD-PARTY-NOTICES.txt
-          Copy-Item (Join-Path $desktop 'LICENSE') stage/windowsdesktop-LICENSE.txt
-
-          $zip = "AutoSwitchForInzone-$version-win-x64.zip"
-          Compress-Archive -Path stage/* -DestinationPath $zip
-          Write-Host "zip: $zip"
+          $zip = & ./scripts/New-ReleaseZip.ps1 -Version '${{ steps.version.outputs.version }}' -OutputDirectory release-out
+          Copy-Item -LiteralPath $zip -Destination .
+          Write-Host "zip: $(Split-Path -Leaf $zip)"
 
       # 6: SHA256（<小文字の 16 進> *<ファイル名>、LF 1 つ、BOM なし）
       - name: Create SHA256

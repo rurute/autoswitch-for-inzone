@@ -1,0 +1,47 @@
+name: Release zip check
+
+# 一時的な workflow（Native AOT へ移す PR の確かめ用。マージの前に消す）。
+# release.yml と同じ scripts/New-ReleaseZip.ps1 で zip を作り、artifact に置く。
+# exe と zip の大きさを Summary に書く。Release もタグも作らない。
+
+on:
+  push:
+    branches: ['claude/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: pwsh
+
+jobs:
+  zip:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Publish and create zip
+        run: |
+          $zip = & ./scripts/New-ReleaseZip.ps1 -Version "check-$($env:GITHUB_SHA.Substring(0, 7))" -OutputDirectory release-out
+          $exe = Get-Item release-out/publish/AutoSwitch.App.exe
+          $lines = @('## Release zip check', '', '| ファイル | MiB |', '|---|---|')
+          $lines += "| $($exe.Name) | $([math]::Round($exe.Length / 1MB, 2)) |"
+          $lines += "| $(Split-Path -Leaf $zip) | $([math]::Round((Get-Item $zip).Length / 1MB, 2)) |"
+          $lines | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8 -Append
+          $lines | ForEach-Object { Write-Host $_ }
+
+      - name: Upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-zip-check-${{ github.sha }}
+          path: release-out/*.zip
+          if-no-files-found: error
+          retention-days: 14
