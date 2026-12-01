@@ -1,7 +1,6 @@
 using System.Globalization;
 using System.Drawing;
 using Microsoft.Win32;
-using Automation = System.Windows.Automation;
 
 namespace AutoSwitch.App;
 
@@ -32,6 +31,8 @@ internal sealed class Win32TaskbarProbe : ITaskbarProbe
 
     private static readonly HashSet<string> ShellClasses =
         new(StringComparer.Ordinal) { "Progman", "WorkerW", "Shell_TrayWnd", "Shell_SecondaryTrayWnd" };
+
+    private readonly TaskbarButtonsAutomation _buttons = new();
 
     public TaskbarProbeResult Measure()
     {
@@ -70,7 +71,7 @@ internal sealed class Win32TaskbarProbe : ITaskbarProbe
         }
     }
 
-    private static TaskbarProbeResult MeasureCore()
+    private TaskbarProbeResult MeasureCore()
     {
         var taskbar = NativeMethods.FindWindow(TaskbarClass, null);
         if (taskbar == IntPtr.Zero)
@@ -111,38 +112,8 @@ internal sealed class Win32TaskbarProbe : ITaskbarProbe
         return new TaskbarProbeResult(snapshot, null);
     }
 
-    /// <summary>アプリのボタンの右端のうち最も右のもの（切り上げ）。1 つも無ければ null。</summary>
-    private static int? FindAppsRight(IntPtr taskbar)
-    {
-        // 位置はまとめて取り寄せる。1 つずつ問い合わせると、数え終わる前に消えたボタンで例外になる
-        var cache = new Automation.CacheRequest { AutomationElementMode = Automation.AutomationElementMode.None };
-        cache.Add(Automation.AutomationElement.BoundingRectangleProperty);
-        var condition = new Automation.PropertyCondition(Automation.AutomationElement.ClassNameProperty, AppButtonClass);
-
-        // root は取り寄せの外で取る。中で取ると root 自身も参照を持たない要素になり、FindAll が失敗する
-        var root = Automation.AutomationElement.FromHandle(taskbar);
-        Automation.AutomationElementCollection buttons;
-        using (cache.Activate())
-        {
-            buttons = root.FindAll(Automation.TreeScope.Descendants, condition);
-        }
-
-        int? right = null;
-        foreach (Automation.AutomationElement button in buttons)
-        {
-            var bounds = button.Cached.BoundingRectangle;
-            // 画面に出ていないボタンは空の矩形（Right が -∞）になる
-            if (bounds.IsEmpty || bounds.Width <= 0 || !double.IsFinite(bounds.Right))
-            {
-                continue;
-            }
-
-            var value = (int)Math.Ceiling(bounds.Right);
-            right = right is null ? value : Math.Max(right.Value, value);
-        }
-
-        return right;
-    }
+    /// <summary>アプリのボタンの右端のうち最も右のもの。1 つも無ければ null。</summary>
+    private int? FindAppsRight(IntPtr taskbar) => _buttons.FindRightmost(taskbar, AppButtonClass);
 
     private static bool IsFullscreenForegroundCore()
     {
