@@ -1,7 +1,8 @@
 # リリースの手順
 
 - 対象 spec: [`superpowers/specs/2026-11-29-release-zip-design.md`](superpowers/specs/2026-11-29-release-zip-design.md)（Issue #3）
-- 仕組み: `v*` のタグを push すると、`.github/workflows/release.yml` が自己完結の単一ファイルの zip と SHA256 を作り、GitHub の Release を**下書き**で作る。公開は手で行う。
+- 仕組み: `v*` のタグを push すると、`.github/workflows/release.yml` が Native AOT の exe を詰めた zip と SHA256 を作り、GitHub の Release を**下書き**で作る。公開は手で行う。
+- zip を作るのは `scripts/New-ReleaseZip.ps1`（[Native AOT の設計](superpowers/specs/2026-12-01-native-aot-design.md)）。手元でも `scripts\New-ReleaseZip.ps1 -Version <版>` で同じ zip を作れる（MSVC のリンカーが要る）。
 
 ## 手順
 
@@ -23,7 +24,7 @@
 4. GitHub の Actions で、Release の run が完了するのを待つ。失敗したら下の「やり直し」へ。
 5. **下書きを確かめる**: Releases の下書きを開き、zip と `.sha256` を落とす。
    1. SHA256 を確かめる。`Get-FileHash -Algorithm SHA256 <zip>` の値が、`.sha256` の 16 進と一致する（大文字・小文字は区別しない）。
-   2. 展開する。直下に `AutoSwitch.App.exe`、`LICENSE`、`dotnet-LICENSE.txt`、`dotnet-THIRD-PARTY-NOTICES.txt`、`windowsdesktop-LICENSE.txt` があり、フォルダを挟んでいない。pdb が無い。
+   2. 展開する。直下に `AutoSwitch.App.exe`、`LICENSE`、`dotnet-LICENSE.txt`、`dotnet-THIRD-PARTY-NOTICES.txt` があり、フォルダを挟んでいない。pdb と `ja\` フォルダが無い（日本語の文言は exe に入っている）。
    3. 起動を確かめる。インストール済みのアプリがあれば先に終了する（二重起動はできない）。起動ログに `[INFO] AutoSwitch for INZONE <版>+<7 文字> を開始します。` の行が出る。可能なら .NET を入れていない環境でも起動を確かめる。
    4. タイトルが `AutoSwitch for INZONE <版>`、本文が `docs/release-notes/v<版>.md` と同じであることを見る。
 6. 問題がなければ、下書きを**公開する**。
@@ -38,8 +39,8 @@
 | 1 | 版の確かめ | タグ名から `v` を外したものが `Directory.Build.props` の `<Version>` と一致しない |
 | 2 | リリースノートの確かめ | `docs/release-notes/v<版>.md` が無い |
 | 3 | テスト | `dotnet test` が失敗する |
-| 4 | publish | publish が失敗する。または結果が `AutoSwitch.App.exe` 1 つだけではない（pdb は数えない） |
-| 5 | zip | .NET の表示（ランタイムパックの `LICENSE.TXT` など）が見つからない |
+| 4 | publish | publish が失敗する。AOT・trim の警告が 1 件でもある。結果が `AutoSwitch.App.exe` 1 つだけではない（pdb と `*.resources.dll` は数えない）。exe に app.manifest か日本語の文言が入っていない |
+| 5 | zip | .NET の表示（AOT のランタイムパックの `LICENSE.TXT` と `THIRD-PARTY-NOTICES.TXT`）が見つからない |
 | 6 | SHA256 | （通常は止まらない。zip ができていなければ失敗する） |
 | 7 | Release の下書き | 同じタグの Release が既にある。または `gh release create` が失敗する |
 

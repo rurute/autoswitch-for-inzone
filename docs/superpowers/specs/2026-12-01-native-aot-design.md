@@ -29,6 +29,11 @@
 
 - 目的は**サイズとメモリ**。
 - 言語は **C# のまま、Native AOT にする**。Rust（と C++・Go など）と比べ、試作の結果を見てから決めた（下の「検討した案」）。
+- 下の「HUMAN に決めてもらうこと」は、すべて**おすすめのとおり**（2026-12-01、「全部おすすめどおりで進めて」）。
+  1. ゴールの数字は zip 3 MiB 以下、exe 6 MiB 以下、プライベート 20 MiB 以下（表示 ON）。
+  2. 段階 2 のあとで一度出す。ただし、SDK を上げた版は v0.1.1 として別に出た（rurute/autoswitch-for-inzone#10・#11）。作業のブランチは 1 つなので、段階 2〜5 は 1 つの PR にまとめた（下の「実装の記録」）。
+  3. 設定画面は `CreateWindowEx` でコントロールを並べ、文言の長さを測って大きさを決める。
+  4. ソースからのビルドは、フレームワーク依存のまま残す。
 
 ## 制約（調べて分かったこと）
 
@@ -221,3 +226,18 @@ WinForms が受け持っていたことを、次のように置き換える。
    - おすすめ: `CreateWindowEx` でコントロールを並べ、文言の長さを測って大きさを決める（上の 6）。
    - ダイアログのテンプレート（`DLGTEMPLATE`）をメモリ上で組み立てる。ダイアログ単位で配置するので DPI に強いが、文言の長さで大きさを変えにくい。
 4. **ソースからのビルドの形**: フレームワーク依存のまま残すか（おすすめ。C++ の道具が要らない）、AOT にそろえるか。
+
+## 実装の記録（2026-12-01）
+
+設計からの差と、作って分かったこと。
+
+- **段階 1** は、この作業とは別に `main` で済んでいた（rurute/autoswitch-for-inzone#10。`global.json` を 10.0.400 に上げた）。
+- **段階 2・3・4・5** は 1 つの PR にした。作業のブランチが 1 つに決まっていて、段階 2 だけを先にマージできなかったため。段階ごとにコミットを分けた。どの段階のコミットでも CI（テスト 485 件）は通った。
+- **UI Automation の COM**: `GeneratedComInterface` は使わず、vtable の位置（スロット番号）で直接呼んだ（`TaskbarButtonsAutomation`）。`IUIAutomationElement.get_CachedBoundingRectangle` が 75 番目で、`GeneratedComInterface` だと手前の 72 個のメソッドもすべて宣言しなければならないため。スロット番号は Windows の公式メタデータ（`Microsoft.Windows.SDK.Win32Metadata` の `Windows.Win32.winmd`）から数えた。`CUIAutomation`・キャッシュの頼み・条件は 1 回だけ作って使い回し、測るたびの要素はすぐ Release する。
+- **描画**: GDI+ のフラット API の包み（`GdiPlus.cs`）と、描いた結果の型 `PixelImage`（premultiplied な BGRA）。トレイのアイコンの形は `HeadphonesGlyph` に 1 つにまとめた（前は `TrayIcons` と `BatteryOverlayRenderer` に同じものが 2 つあった）。
+- **Win32 の土台**: `Win32/` に置いた（`Win32Window`・`MessageLoop`・`MessageWindow`・`UiTimer`・`Dialogs`・`NotifyIcon`）。トレイは `TrayApplication`、設定画面は `SettingsWindow`。トレイのメニューは開くたびに作り直す（自動起動のチェックを、開く直前に読んだ状態で出すため）。
+- **設定画面の Tab の順番**: 「保存」→「キャンセル」にした（WinForms 版はボタンを右から並べたため、Tab では「キャンセル」が先だった）。
+- **日本語の文言（サテライト）**: AOT の publish では、参照するプロジェクト（Core・Hid）の `ja\*.resources.dll` は exe に取り込まれて出力に残らないが、起動するプロジェクト（App）の分は、exe に取り込まれたうえで出力にも写される（SDK の `Microsoft.NETCore.Native.Publish.targets`）。zip には exe だけを入れ、`scripts/New-ReleaseZip.ps1` が exe の中に各プロジェクトの日本語の文言があることを確かめる。
+- **zip の作り方**は `scripts/New-ReleaseZip.ps1` にまとめ、`release.yml` から呼ぶ。タグを打つ前に同じ手順を試せるよう、この PR の間だけ `.github/workflows/release-zip-check.yml` で同じスクリプトを走らせ、PR の最後のコミットで消した。
+- **ビルドの時点の確かめ**: Core・Hid・Audio に `IsAotCompatible`、App に AOT・trim・単一ファイルのアナライザーを付けた。`PublishAot` は既定にしない（ソースからのビルドをフレームワーク依存のままにするため）。
+- **結果（CI）**: exe 4.05 MiB、zip 1.87 MiB、AOT・trim の警告 0 件、同梱するランタイムは 10.0.15。メモリと画面の動きは実機で確かめる（[実機確認記録](../../manual-test-native-aot.md)）。

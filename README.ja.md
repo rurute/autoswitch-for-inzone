@@ -226,6 +226,7 @@ gh run download -R rurute/autoswitch-for-inzone -D <展開先>
 ```
 
 配布用の zip は、`v<版>` のタグから `.github/workflows/release.yml` が作る。リリースの手順は [docs/release.md](docs/release.md) にある。
+配る exe は、`scripts\New-ReleaseZip.ps1 -Version <版>` が Native AOT で publish する（数 MB の exe 1 つで、.NET のランタイムを入れずに動く）。手元で動かすには MSVC のリンカー（Visual Studio の「C++ によるデスクトップ開発」）が要る。`Install-TrayApp.ps1` と `build.yml` によるソースからのビルドはフレームワーク依存のままで、これは要らない。
 
 | プロジェクト | 役割 |
 |---|---|
