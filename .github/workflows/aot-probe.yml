@@ -28,10 +28,18 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      # global.json の 10.0.300 の系列では、ランタイムと ILCompiler が 10.0.11 になる。
+      # 10.0.11 は GHSA-p3jp-9v83-76w9（Brotli のデコーダー）の対象で、NU1903 が AOT の publish を止める。
+      # 修正版（10.0.14 以降）を含む 10.0.4xx の SDK を使い、この試作のジョブでだけ global.json を外す
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
-          global-json-file: global.json
+          dotnet-version: '10.0.4xx'
+
+      - name: Use the installed SDK (ignore global.json in this job)
+        run: |
+          Remove-Item -LiteralPath global.json
+          dotnet --version
 
       - name: Publish (AOT)
         run: |
