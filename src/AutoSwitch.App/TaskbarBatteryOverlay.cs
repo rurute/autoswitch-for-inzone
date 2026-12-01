@@ -1,4 +1,5 @@
 using System.Globalization;
+using AutoSwitch.App.Win32;
 using AutoSwitch.Core;
 
 namespace AutoSwitch.App;
@@ -11,13 +12,13 @@ namespace AutoSwitch.App;
 /// </summary>
 internal sealed class TaskbarBatteryOverlay : IDisposable
 {
-    private const int TickIntervalMs = 300;
+    private const uint TickIntervalMs = 300;
     private const int MeasureIntervalMs = 1000;
 
     private readonly IAppLogger _logger;
     private readonly TaskbarOverlayWindow _window;
     private readonly TaskbarOverlayController _controller;
-    private readonly System.Windows.Forms.Timer _tickTimer;
+    private readonly UiTimer _tickTimer;
     private readonly System.Threading.Timer _measureTimer;
 
     // 1 なら測定中。測定のタイマーのコールバックが重ならないようにする
@@ -28,7 +29,7 @@ internal sealed class TaskbarBatteryOverlay : IDisposable
         IAppLogger logger,
         TaskbarOverlayWindow window,
         TaskbarOverlayController controller,
-        System.Windows.Forms.Timer tickTimer,
+        UiTimer tickTimer,
         System.Threading.Timer measureTimer)
     {
         _logger = logger;
@@ -45,13 +46,13 @@ internal sealed class TaskbarBatteryOverlay : IDisposable
     {
         TaskbarOverlayWindow? window = null;
         TaskbarOverlayController? controller = null;
-        System.Windows.Forms.Timer? tickTimer = null;
+        UiTimer? tickTimer = null;
         System.Threading.Timer? measureTimer = null;
         try
         {
             window = new TaskbarOverlayWindow();
             controller = new TaskbarOverlayController(new Win32TaskbarProbe(), window, logger, enabled);
-            tickTimer = new System.Windows.Forms.Timer { Interval = TickIntervalMs };
+            tickTimer = new UiTimer(TickIntervalMs);
 
             // コールバックは作った後でつなぐ（overlay ができる前に走らせない）。始めるのは SetEnabled か下の Start
             TaskbarBatteryOverlay? overlay = null;
@@ -143,7 +144,7 @@ internal sealed class TaskbarBatteryOverlay : IDisposable
         _measureTimer.Change(Timeout.Infinite, Timeout.Infinite);
     }
 
-    private void OnTick(object? sender, EventArgs e)
+    private void OnTick()
     {
         if (_disposed)
         {

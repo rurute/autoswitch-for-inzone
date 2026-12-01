@@ -65,9 +65,9 @@ public class LocalizationTests
     public void TooltipIsEnglishUnderNonJapaneseCultures(string culture)
     {
         using var _ = new CultureScope(culture);
-        Assert.Equal("AutoSwitch for INZONE: Connected", TrayApplicationContext.TooltipFor(HeadsetState.Connected));
-        Assert.Equal("AutoSwitch for INZONE: Disconnected", TrayApplicationContext.TooltipFor(HeadsetState.Disconnected));
-        Assert.Equal("AutoSwitch for INZONE: Unknown", TrayApplicationContext.TooltipFor(HeadsetState.Unknown));
+        Assert.Equal("AutoSwitch for INZONE: Connected", TrayApplication.TooltipFor(HeadsetState.Connected));
+        Assert.Equal("AutoSwitch for INZONE: Disconnected", TrayApplication.TooltipFor(HeadsetState.Disconnected));
+        Assert.Equal("AutoSwitch for INZONE: Unknown", TrayApplication.TooltipFor(HeadsetState.Unknown));
     }
 
     [Theory]
@@ -77,6 +77,6 @@ public class LocalizationTests
     {
         using var _ = new CultureScope(culture);
         foreach (var state in Enum.GetValues<HeadsetState>())
-            Assert.True(TrayApplicationContext.TooltipFor(state).Length <= 63);
+            Assert.True(TrayApplication.TooltipFor(state).Length <= 63);
     }
 }

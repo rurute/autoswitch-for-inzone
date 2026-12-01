@@ -17,12 +17,12 @@ internal static class NativeMethods
 
     // 残量表示の窓（TaskbarOverlayWindow）で使う値
     internal const int WS_POPUP = unchecked((int)0x80000000);
-    internal const int WS_EX_TOPMOST = 0x00000008;
-    internal const int WS_EX_TRANSPARENT = 0x00000020;
-    internal const int WS_EX_TOOLWINDOW = 0x00000080;
-    internal const int WS_EX_LAYERED = 0x00080000;
-    internal const int WS_EX_NOACTIVATE = 0x08000000;
-    internal const int WM_SETTINGCHANGE = 0x001A;
+    internal const uint WS_EX_TOPMOST = 0x00000008;
+    internal const uint WS_EX_TRANSPARENT = 0x00000020;
+    internal const uint WS_EX_TOOLWINDOW = 0x00000080;
+    internal const uint WS_EX_LAYERED = 0x00080000;
+    internal const uint WS_EX_NOACTIVATE = 0x08000000;
+    internal const uint WM_SETTINGCHANGE = 0x001A;
     internal const int SW_HIDE = 0;
     internal const uint SWP_NOACTIVATE = 0x0010;
     internal const uint SWP_SHOWWINDOW = 0x0040;

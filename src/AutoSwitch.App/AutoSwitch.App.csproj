@@ -3,9 +3,11 @@
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows</TargetFramework>
     <RootNamespace>AutoSwitch.App</RootNamespace>
-    <UseWindowsForms>true</UseWindowsForms>
-    <!-- UI Automation の COM（TaskbarButtonsAutomation）を vtable の関数ポインタで呼ぶ -->
+    <!-- 画面は Win32 で直接作る（WinForms・WPF は使わない）。Win32 の窓の手続き（UnmanagedCallersOnly）と、
+         UI Automation の COM（TaskbarButtonsAutomation）の vtable の呼び出しに unsafe を使う -->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- DPI の扱い（システム）とコモンコントロール v6 -->
+    <ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\AutoSwitch.Core\AutoSwitch.Core.csproj" />

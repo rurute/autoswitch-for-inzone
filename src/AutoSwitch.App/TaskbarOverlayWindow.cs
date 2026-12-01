@@ -1,7 +1,7 @@
 using System.ComponentModel;
 using System.Drawing;
 using System.Runtime.InteropServices;
-using System.Windows.Forms;
+using AutoSwitch.App.Win32;
 
 namespace AutoSwitch.App;
 
@@ -11,7 +11,7 @@ namespace AutoSwitch.App;
 /// 座標は物理ピクセルで扱うため、窓を作るときと動かすときは、呼んだスレッドの DPI の扱いをその間だけ Per-Monitor V2 に切り替える。
 /// 失敗は例外で知らせる（受け取る TaskbarOverlayController が記録して隠す）。
 /// </summary>
-internal sealed class TaskbarOverlayWindow : NativeWindow, IOverlaySurface, IDisposable
+internal sealed class TaskbarOverlayWindow : Win32Window, IOverlaySurface
 {
     private const int DefaultDpi = 96;
 
@@ -22,23 +22,21 @@ internal sealed class TaskbarOverlayWindow : NativeWindow, IOverlaySurface, IDis
 
     public TaskbarOverlayWindow()
     {
-        var parameters = new CreateParams
-        {
-            Caption = "AutoSwitch for INZONE taskbar battery",
-            Style = NativeMethods.WS_POPUP,
-            ExStyle = NativeMethods.WS_EX_LAYERED
+        // 窓の DPI の扱いは、作ったときのスレッドの扱いで決まる
+        WithPerMonitorDpi(() => CreateWindow(
+            "AutoSwitchForInzone.TaskbarBattery",
+            "AutoSwitch for INZONE taskbar battery",
+            unchecked((uint)NativeMethods.WS_POPUP),
+            NativeMethods.WS_EX_LAYERED
                 | NativeMethods.WS_EX_TRANSPARENT
                 | NativeMethods.WS_EX_TOOLWINDOW
                 | NativeMethods.WS_EX_NOACTIVATE
                 | NativeMethods.WS_EX_TOPMOST,
-            X = 0,
-            Y = 0,
-            Width = 1,
-            Height = 1,
-        };
-
-        // 窓の DPI の扱いは、作ったときのスレッドの扱いで決まる
-        WithPerMonitorDpi(() => CreateHandle(parameters));
+            0,
+            0,
+            1,
+            1,
+            0));
     }
 
     public int Dpi
@@ -78,7 +76,7 @@ internal sealed class TaskbarOverlayWindow : NativeWindow, IOverlaySurface, IDis
         NativeMethods.ShowWindow(Handle, NativeMethods.SW_HIDE);
     }
 
-    public void Dispose()
+    public override void Dispose()
     {
         if (_disposed)
         {
@@ -87,12 +85,12 @@ internal sealed class TaskbarOverlayWindow : NativeWindow, IOverlaySurface, IDis
 
         _disposed = true;
         SettingsChanged = null;
-        DestroyHandle();
+        base.Dispose();
     }
 
-    protected override void WndProc(ref Message m)
+    protected override nint WndProc(uint message, nint wParam, nint lParam)
     {
-        if (m.Msg == NativeMethods.WM_SETTINGCHANGE)
+        if (message == NativeMethods.WM_SETTINGCHANGE)
         {
             try
             {
@@ -104,7 +102,7 @@ internal sealed class TaskbarOverlayWindow : NativeWindow, IOverlaySurface, IDis
             }
         }
 
-        base.WndProc(ref m);
+        return base.WndProc(message, wParam, lParam);
     }
 
     /// <summary>image（premultiplied な BGRA）を、位置 location に、透過を保ったまま窓の中身として描く。</summary>
