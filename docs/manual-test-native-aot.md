@@ -2,7 +2,7 @@
 
 - 対象 spec: [`superpowers/specs/2026-12-01-native-aot-design.md`](superpowers/specs/2026-12-01-native-aot-design.md)「確かめ方」
 - 記録方針: シリアル番号・ユーザー名など、個人・端末固有の値は写さない。ログの行は、日時・レベル・本文をそのまま写す。
-- 試す exe: この PR のブランチで、一時的な workflow（`.github/workflows/release-zip-check.yml`。PR の最後のコミットで消した）が作った zip の `AutoSwitch.App.exe`。artifact は `release-zip-check-00d5d85d8eb804b60d2ecc83662ce6c427833845`（コミット `00d5d85`、2026-12-15 まで残る）。`release.yml` と同じ `scripts/New-ReleaseZip.ps1` で作ったもの。
+- 試す exe: この PR のブランチで、一時的な workflow（`.github/workflows/release-zip-check.yml`。PR の最後のコミットで消した）が作った zip の `AutoSwitch.App.exe`。artifact は `release-zip-check-7f56d8ce1cfac72e5f075eb8641ac061e461ed6d`（コミット `7f56d8c`、バックグラウンド GC を止めた版。2026-12-16 まで残る）。`release.yml` と同じ `scripts/New-ReleaseZip.ps1` で作ったもの。
 
 ## 自動で確かめたこと（CI）
 
@@ -11,7 +11,7 @@
 | テスト（`ci.yml`） | 485/485 |
 | AOT・trim の警告 | 0 件 |
 | publish の結果 | `AutoSwitch.App.exe` 1 つ（ほかに、exe に取り込み済みの `ja\AutoSwitch.App.resources.dll` が写される。zip には入れない） |
-| exe に app.manifest と日本語の文言（App・Core・Hid）が入っている | 入っている |
+| exe に app.manifest、GC の設定（`System.GC.Concurrent`）、日本語の文言（App・Core・Hid）が入っている | 入っている |
 | exe の大きさ | 4.05 MiB（ゴール 6 MiB 以下） |
 | zip の大きさ | 1.87 MiB（ゴール 3 MiB 以下） |
 | 同梱するランタイム | 10.0.15（GHSA-p3jp-9v83-76w9 の修正を含む） |
@@ -35,10 +35,21 @@
 | 11 | Explorer を再起動（タスク マネージャーから）すると、トレイのアイコンと残量表示が戻る | 未確認 | |
 | 12 | 表示倍率 150% で、設定画面の文字が切れない。トレイのアイコンと残量表示がずれない | 未確認 | |
 | 13 | 「終了」で終わる。ログの最後に終了の行が出る | 未確認 | |
-| 14 | メモリ: 残量表示を ON にして起動し、1 分たってから下のコマンドで 2 分読む。プライベートの平均が 20 MiB 以下（v0.1.0 は 86.8 MiB） | 未確認 | |
+| 14 | メモリ: 残量表示を ON にして起動し、落ち着いてから読む。プライベートの平均が 20 MiB 以下（v0.1.0 は 86.8 MiB） | 合格 | 2026-12-02、コミット `7f56d8c` の exe。起動から 3 分待ち、10 秒おきに 6 回読んだ平均が **4.4 MiB**。経緯は下の「メモリの測定の経緯」 |
 
 メモリの読み方（10 秒おきに 12 回。ワーキングセットとプライベートを MiB で出す）:
 
 ```powershell
 1..12 | ForEach-Object { $p = Get-Process AutoSwitch.App; '{0:F1} {1:F1}' -f ($p.WorkingSet64/1MB), ($p.PrivateMemorySize64/1MB); Start-Sleep 10 }
 ```
+
+## メモリの測定の経緯（2026-12-01〜02、作者の環境）
+
+| 版 | 条件 | プライベート | メモ |
+|---|---|---|---|
+| `00d5d85` | 残量表示 ON | 27.5 → 40.3 MiB（起動直後の 2 分）、のち 41.7〜42.3 MiB で頭打ち | ハンドル 600 前後・GDI オブジェクト 32 で一定。リークではない |
+| `00d5d85` | 残量表示を OFF にして 5 分 | 43.2 MiB（下がらない） | 確保済みの分は返されない |
+| `00d5d85` | 環境変数 `DOTNET_gcConcurrent=0`（と `DOTNET_GCgen0size=0x400000`）で起動、残量表示 ON | 平均 6.2 MiB | AOT の exe は `0x` 付きの値を読めないので、効いたのは `gcConcurrent` のほうとみられる |
+| `7f56d8c` | `ConcurrentGarbageCollection=false` を exe に組み込み、残量表示 ON、環境変数なし | **平均 4.4 MiB** | |
+
+ワーキングセットは 100〜112 MiB だった（`00d5d85`）。Windows の DLL（GDI+・UI Automation・コモンコントロールなど）の、ほかのプロセスと共有するページを含む値で、ゴールはプライベートで見る。

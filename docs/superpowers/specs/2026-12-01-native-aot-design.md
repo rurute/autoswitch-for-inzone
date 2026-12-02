@@ -240,4 +240,5 @@ WinForms が受け持っていたことを、次のように置き換える。
 - **日本語の文言（サテライト）**: AOT の publish では、参照するプロジェクト（Core・Hid）の `ja\*.resources.dll` は exe に取り込まれて出力に残らないが、起動するプロジェクト（App）の分は、exe に取り込まれたうえで出力にも写される（SDK の `Microsoft.NETCore.Native.Publish.targets`）。zip には exe だけを入れ、`scripts/New-ReleaseZip.ps1` が exe の中に各プロジェクトの日本語の文言があることを確かめる。
 - **zip の作り方**は `scripts/New-ReleaseZip.ps1` にまとめ、`release.yml` から呼ぶ。タグを打つ前に同じ手順を試せるよう、この PR の間だけ `.github/workflows/release-zip-check.yml` で同じスクリプトを走らせ、PR の最後のコミットで消した。
 - **ビルドの時点の確かめ**: Core・Hid・Audio に `IsAotCompatible`、App に AOT・trim・単一ファイルのアナライザーを付けた。`PublishAot` は既定にしない（ソースからのビルドをフレームワーク依存のままにするため）。
-- **結果（CI）**: exe 4.05 MiB、zip 1.87 MiB、AOT・trim の警告 0 件、同梱するランタイムは 10.0.15。メモリと画面の動きは実機で確かめる（[実機確認記録](../../manual-test-native-aot.md)）。
+- **バックグラウンド GC を止めた**（`ConcurrentGarbageCollection=false`）。止める前は、残量表示 ON のプライベートが約 42 MiB で頭打ちになり、ゴールの 20 MiB を超えた（リークではない。ハンドルと GDI オブジェクトは一定）。止めると 4.4 MiB になった。弊害は、全体の回収（gen2）の間もアプリが止まることだけで、GC ヒープが 1 MiB 前後のこのアプリでは 1 ミリ秒前後と見込む。gen0 の大きさ（`GCgen0size`）は、Native AOT では設定として exe に埋め込む公式の名前が無いので使わない。`scripts/New-ReleaseZip.ps1` が、この設定が exe に入っていることを確かめる。
+- **結果**: exe 4.05 MiB、zip 1.87 MiB、AOT・trim の警告 0 件、同梱するランタイムは 10.0.15（CI）。常駐中のプライベートは 4.4 MiB（作者の環境、残量表示 ON）。画面の動きは実機で確かめる（[実機確認記録](../../manual-test-native-aot.md)）。
