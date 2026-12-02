@@ -4,8 +4,6 @@
     <TargetFramework>net10.0-windows</TargetFramework>
     <IsPackable>false</IsPackable>
     <RootNamespace>AutoSwitch.App.Tests</RootNamespace>
-    <!-- 参照する AutoSwitch.App が WinForms を使うため、同じ土台に合わせる -->
-    <UseWindowsForms>true</UseWindowsForms>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="xunit.v3" Version="4.0.1" />

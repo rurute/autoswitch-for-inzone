@@ -34,7 +34,7 @@ public sealed class TaskbarOverlayControllerTests
         var call = Assert.Single(surface.Calls);
         Assert.Equal("ShowAt", call.Kind);
         // 左右の低いほう 60 を、ダークのテーマ・96 dpi で描いたものと同じ絵
-        using var expected = BatteryOverlayRenderer.Render(60, false, 96);
+        var expected = BatteryOverlayRenderer.Render(60, false, 96);
         Assert.True(SamePixels(expected, call.Image!));
         Assert.Empty(logger.Entries);
     }
@@ -277,26 +277,7 @@ public sealed class TaskbarOverlayControllerTests
         Assert.DoesNotContain(surface.Calls, c => c.Kind == "ShowAt");
     }
 
-    private static bool SamePixels(Bitmap a, Bitmap b)
-    {
-        if (a.Size != b.Size)
-        {
-            return false;
-        }
-
-        for (var y = 0; y < a.Height; y++)
-        {
-            for (var x = 0; x < a.Width; x++)
-            {
-                if (a.GetPixel(x, y) != b.GetPixel(x, y))
-                {
-                    return false;
-                }
-            }
-        }
-
-        return true;
-    }
+    private static bool SamePixels(PixelImage a, PixelImage b) => a.SamePixels(b);
 
     private sealed class FakeProbe : ITaskbarProbe
     {
@@ -327,9 +308,9 @@ public sealed class TaskbarOverlayControllerTests
     {
         public int Dpi { get; set; } = 96;
         public Exception? ThrowOnShow { get; set; }
-        public List<(string Kind, Bitmap? Image, int ImageHeight)> Calls { get; } = new();
+        public List<(string Kind, PixelImage? Image, int ImageHeight)> Calls { get; } = new();
 
-        public void ShowAt(Rectangle bounds, Bitmap image)
+        public void ShowAt(Rectangle bounds, PixelImage image)
         {
             if (ThrowOnShow is not null)
             {

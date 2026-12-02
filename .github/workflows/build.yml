@@ -7,7 +7,7 @@ name: Build (manual)
 #   gh run watch -R rurute/autoswitch-for-inzone
 #   gh run download -R rurute/autoswitch-for-inzone -D <展開先>
 #
-# 中身は scripts/Install-TrayApp.ps1 が配置するものと同じ（ランタイムは同梱しない。.NET 10 Desktop Runtime が要る）。
+# 中身は scripts/Install-TrayApp.ps1 が配置するものと同じ（ランタイムは同梱しない。.NET 10 Runtime が要る）。
 # exe の製品バージョンと起動ログに、ビルドしたコミットの印が付く。
 
 on:

@@ -5,8 +5,8 @@ namespace AutoSwitch.App;
 /// <summary>
 /// アイコンハンドルの解放と、タスクバーの測定（TaskbarProbe）・残量表示の窓（TaskbarOverlayWindow）に使う Win32 API。
 /// 音声操作の COM は Audio 側にある。
-/// LibraryImport は AllowUnsafeBlocks を要求する（SYSLIB1062）。製品コードに unsafe を
-/// 持ち込まないため DllImport を使う。SYSLIB1054 は既定で情報レベルなのでビルドは割れない。
+/// DllImport を使う（SYSLIB1054 は既定で情報レベルなのでビルドは割れない）。
+/// unsafe は COM の vtable を呼ぶ TaskbarButtonsAutomation に閉じ込める。
 /// </summary>
 internal static class NativeMethods
 {
@@ -17,12 +17,12 @@ internal static class NativeMethods
 
     // 残量表示の窓（TaskbarOverlayWindow）で使う値
     internal const int WS_POPUP = unchecked((int)0x80000000);
-    internal const int WS_EX_TOPMOST = 0x00000008;
-    internal const int WS_EX_TRANSPARENT = 0x00000020;
-    internal const int WS_EX_TOOLWINDOW = 0x00000080;
-    internal const int WS_EX_LAYERED = 0x00080000;
-    internal const int WS_EX_NOACTIVATE = 0x08000000;
-    internal const int WM_SETTINGCHANGE = 0x001A;
+    internal const uint WS_EX_TOPMOST = 0x00000008;
+    internal const uint WS_EX_TRANSPARENT = 0x00000020;
+    internal const uint WS_EX_TOOLWINDOW = 0x00000080;
+    internal const uint WS_EX_LAYERED = 0x00080000;
+    internal const uint WS_EX_NOACTIVATE = 0x08000000;
+    internal const uint WM_SETTINGCHANGE = 0x001A;
     internal const int SW_HIDE = 0;
     internal const uint SWP_NOACTIVATE = 0x0010;
     internal const uint SWP_SHOWWINDOW = 0x0040;
@@ -149,4 +149,29 @@ internal static class NativeMethods
     [DllImport("gdi32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     internal static extern bool DeleteDC(IntPtr dc);
+
+    internal const uint BI_RGB = 0;
+    internal const uint DIB_RGB_COLORS = 0;
+
+    [StructLayout(LayoutKind.Sequential)]
+    internal struct BITMAPINFOHEADER
+    {
+        public int biSize;
+        public int biWidth;
+        public int biHeight;
+        public short biPlanes;
+        public short biBitCount;
+        public uint biCompression;
+        public uint biSizeImage;
+        public int biXPelsPerMeter;
+        public int biYPelsPerMeter;
+        public uint biClrUsed;
+        public uint biClrImportant;
+    }
+
+    /// <summary>
+    /// BITMAPINFO の代わりに BITMAPINFOHEADER だけを渡す（32 ビット・BI_RGB では色テーブルを読まない）。
+    /// </summary>
+    [DllImport("gdi32.dll")]
+    internal static extern IntPtr CreateDIBSection(IntPtr dc, ref BITMAPINFOHEADER header, uint usage, out IntPtr bits, IntPtr section, uint offset);
 }

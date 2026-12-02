@@ -12,7 +12,7 @@ C# トレイ版を日常利用するための手順書である。配置する�
 ## 2. 前提
 
 - Windows 11
-- .NET 10 デスクトップランタイム。端末には .NET 10 SDK があり、デスクトップランタイムはそれに含まれる。フレームワーク依存の publish なので、ランタイムが無いと起動しない
+- .NET 10 ランタイム（デスクトップランタイムでなくてよい。画面は Win32 で直接作り、WinForms・WPF を使わないため）。端末には .NET 10 SDK があり、ランタイムはそれに含まれる。フレームワーク依存の publish なので、ランタイムが無いと起動しない。配布する zip の exe（Native AOT）は、ランタイムが無くても動く
 - 管理者権限は要らない。この文書のコマンドはすべて通常の権限で動く
 - 配置先: `%LOCALAPPDATA%\AutoSwitchForInzone\bin`（exe と dll）
 - 設定: `%LOCALAPPDATA%\AutoSwitchForInzone\config.json`

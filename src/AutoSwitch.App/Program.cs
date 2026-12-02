@@ -1,5 +1,5 @@
 using System.Globalization;
-using System.Windows.Forms;
+using AutoSwitch.App.Win32;
 using AutoSwitch.Core;
 using AutoSwitch.Hid;
 
@@ -31,12 +31,9 @@ internal static class Program
                 return 0;
             }
 
-            ApplicationConfiguration.Initialize();
-
-            // UI スレッドの例外を既定の未処理例外ダイアログへ流さず、自分の経路で扱う。
-            // ウィンドウを作る前に呼ぶ必要がある
-            Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
-            Application.ThreadException += OnThreadException;
+            // 窓のメッセージの処理で捕まえ損ねた例外を、自分の経路で扱う（WinForms の Application.ThreadException の代わり）。
+            // DPI の扱い（システム）とコモンコントロール v6 は app.manifest で指定する
+            Win32Window.UnhandledException = OnUiThreadException;
             AppDomain.CurrentDomain.UnhandledException += OnUnhandledException;
 
             var created = false;
@@ -77,7 +74,7 @@ internal static class Program
             logger.Write(LogLevel.Info, settings.DescribeCaptureSwitching());
 
             // ドングルを開くのは監視スレッドの最初の問い合わせのとき。ここではハンドルを持たない。
-            // 破棄は MonitorRunner が受け持つ（TrayApplicationContext 経由で渡す）
+            // 破棄は MonitorRunner が受け持つ（TrayApplication 経由で渡す）
             var transport = new HidDongleTransport();
             var engine = new AutoSwitchEngine(
                 settings,
@@ -86,18 +83,18 @@ internal static class Program
                 new SystemClock(),
                 new DongleProbe(transport));
 
-            // exe のフルパス。apphost 経由の起動では ProcessPath がその exe を指す
-            var autoStart = new AutoStartRegistration(Environment.ProcessPath ?? Application.ExecutablePath);
+            // exe のフルパス。ProcessPath は実行中の exe を指す（読めないことは Windows ではまず無いので、そのときは exe の置き場所から組み立てる）
+            var autoStart = new AutoStartRegistration(Environment.ProcessPath ?? Path.Combine(AppContext.BaseDirectory, "AutoSwitch.App.exe"));
             LogAutoStartState(autoStart, logger);
 
             // 起動時同期は MonitorRunner のスレッドで行う（常駐の可否をログ1行の内容に委ねない）
             // 終了の行は Dispose のあとに書く。監視スレッドの停止より先に書くと、ログの最終行が前後する
             // アイコンの所有権が移るのは構築が成功したときだけ。失敗したらここで捨てる
             var icons = new TrayIcons();
-            TrayApplicationContext context;
+            TrayApplication context;
             try
             {
-                context = new TrayApplicationContext(engine, settings, logger, icons, autoStart, transport);
+                context = new TrayApplication(engine, settings, logger, icons, autoStart, transport);
             }
             catch
             {
@@ -107,7 +104,7 @@ internal static class Program
 
             try
             {
-                Application.Run(context);
+                MessageLoop.Run();
             }
             finally
             {
@@ -131,7 +128,7 @@ internal static class Program
         }
         finally
         {
-            Application.ThreadException -= OnThreadException;
+            Win32Window.UnhandledException = null;
             AppDomain.CurrentDomain.UnhandledException -= OnUnhandledException;
             singleInstance?.Dispose();
         }
@@ -151,12 +148,12 @@ internal static class Program
         }
     }
 
-    // UI スレッドで捕まえ損ねた例外。後片付けを通すため Environment.Exit は使わない
-    private static void OnThreadException(object? sender, ThreadExceptionEventArgs e)
+    // UI スレッドで捕まえ損ねた例外。後片付けを通すため Environment.Exit は使わず、メッセージループを抜ける
+    private static void OnUiThreadException(Exception ex)
     {
-        Fatal(Strings.Program_FatalUiThread, e.Exception);
+        Fatal(Strings.Program_FatalUiThread, ex);
         _exitCode = 1;
-        Application.Exit();
+        MessageLoop.Quit(1);
     }
 
     // ここへ来た時点でランタイムはプロセスを終わらせる。残せる範囲で残すだけ
@@ -172,10 +169,8 @@ internal static class Program
         {
             BoundedLog.Write(_logger, LogLevel.Error, $"{headline}: {detail}");
         }
-        MessageBox.Show(
-            string.Format(CultureInfo.CurrentCulture, Strings.Program_FatalHeadline, headline) + Environment.NewLine + Environment.NewLine + detail + Environment.NewLine + Environment.NewLine + string.Format(CultureInfo.CurrentCulture, Strings.Program_FatalLogPath, AppPaths.LogPath),
-            "AutoSwitch for INZONE",
-            MessageBoxButtons.OK,
-            MessageBoxIcon.Error);
+        Dialogs.ShowError(
+            0,
+            string.Format(CultureInfo.CurrentCulture, Strings.Program_FatalHeadline, headline) + Environment.NewLine + Environment.NewLine + detail + Environment.NewLine + Environment.NewLine + string.Format(CultureInfo.CurrentCulture, Strings.Program_FatalLogPath, AppPaths.LogPath));
     }
 }

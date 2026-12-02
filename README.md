@@ -237,6 +237,7 @@ gh run download -R rurute/autoswitch-for-inzone -D <destination>
 ```
 
 `.github/workflows/release.yml` builds the release zip from a `v<version>` tag. The release procedure is in [docs/release.md](docs/release.md) (Japanese).
+The release exe is published with Native AOT by `scripts\New-ReleaseZip.ps1 -Version <version>` (one exe of a few MB, with no .NET runtime to install). Running it locally needs the MSVC linker (the "Desktop development with C++" workload of Visual Studio). Source builds with `Install-TrayApp.ps1` and `build.yml` stay framework-dependent and do not need it.
 
 | Project | Role |
 |---|---|
