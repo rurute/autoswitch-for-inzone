@@ -73,6 +73,8 @@ Get-FileHash .\AutoSwitchForInzone-<版>-win-x64.zip -Algorithm SHA256
 
 `%LOCALAPPDATA%\AutoSwitchForInzone` の設定とログはそのまま残る。
 
+新しい版を前と別のフォルダに置くとき（たとえば zip で使っていたのを `Install-TrayApp.ps1` に変えるとき）は、[運用手順](docs/operations-minimal-csharp.md)の「exe を別のフォルダへ移すとき」に従う。自動起動の登録は前のフォルダの exe を指したままなので、古い exe が残っていると、ログオン時に古い版が起動する。
+
 ### ソースからビルドする
 
 **.NET 10 SDK** が要る。この場合、ランタイムは同梱しない。
