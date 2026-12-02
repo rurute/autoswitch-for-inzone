@@ -14,6 +14,10 @@
     <EnableAotAnalyzer>true</EnableAotAnalyzer>
     <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
     <EnableSingleFileAnalyzer>true</EnableSingleFileAnalyzer>
+    <!-- バックグラウンド GC を使わない。常駐して少しずつしか確保しないアプリでは、バックグラウンド GC のスレッドと作業用の領域の分だけ
+         メモリが増える（実機の測定で、残量表示 ON のプライベートが 約 42 MiB → 6.2 MiB。2026-12-02）。
+         Native AOT では System.GC.Concurrent として exe に埋め込まれる -->
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\AutoSwitch.Core\AutoSwitch.Core.csproj" />

@@ -5,7 +5,7 @@
 .DESCRIPTION
   1. src/AutoSwitch.App を -r win-x64 -p:PublishAot=true で publish する。AOT・trim の警告が 1 件でもあれば失敗する。
   2. 結果が AutoSwitch.App.exe 1 つだけ（pdb と、言語ごとの *.resources.dll は数えない）であることと、exe に app.manifest
-     （コモンコントロール v6・DPI の扱い）と日本語の文言が入っていることを確かめる。
+     （コモンコントロール v6・DPI の扱い）、GC の設定（System.GC.Concurrent）、日本語の文言が入っていることを確かめる。
      起動するプロジェクト自身の ja\*.resources.dll は、ILCompiler が exe に取り込んだうえで publish の結果にも写される
      （SDK の Microsoft.NETCore.Native.Publish.targets の IntermediateSatelliteAssembliesWithTargetPath）。exe だけで足りるので zip には入れない。
   3. exe、LICENSE、.NET の表示（そのビルドで使ったパックの LICENSE.TXT と THIRD-PARTY-NOTICES.TXT）を、
@@ -78,6 +78,13 @@ foreach ($marker in 'Microsoft.Windows.Common-Controls', '<dpiAwareness') {
     }
 }
 Write-Host 'manifest: OK'
+
+# バックグラウンド GC を止める設定（AutoSwitch.App.csproj の ConcurrentGarbageCollection）が exe に埋め込まれているか。
+# 外れると常駐中のメモリが数倍になる（設計の「実装の記録」）
+if (-not $text.Contains('System.GC.Concurrent')) {
+    throw "exe に System.GC.Concurrent の設定が入っていない"
+}
+Write-Host 'gc settings: OK'
 
 # 日本語の文言が exe に入っているか。各プロジェクトの Strings.ja.resx から 1 つずつ値を取り、
 # exe の中に UTF-8 のまま入っているかを見る（.resources の文字列は UTF-8 で書かれる）
