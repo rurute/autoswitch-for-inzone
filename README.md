@@ -76,6 +76,8 @@ Get-FileHash .\AutoSwitchForInzone-<version>-win-x64.zip -Algorithm SHA256
 
 The settings and logs in `%LOCALAPPDATA%\AutoSwitchForInzone` stay as they are.
 
+If you put the new version in a different folder from the old one (for example, when you switch from the zip to `Install-TrayApp.ps1`), follow "exe を別のフォルダへ移すとき" in [the operations guide](docs/operations-minimal-csharp.md) (Japanese). "Start at Windows logon" still points to the exe in the old folder, so if the old exe is still there, the old version starts at logon.
+
 ### Build from source
 
 You need the **.NET 10 SDK**. The runtime is not bundled in this case.
