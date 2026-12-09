@@ -54,7 +54,7 @@ PC に詳しくない一般の人でも「落として、ダブルクリック�
 ### 成果物とファイル
 
 - `installer/AutoSwitchForInzone.iss`: Inno Setup のスクリプト。版、入れるファイルのフォルダ、出力先はコマンドラインの `/D` で渡す。
-- `scripts/New-ReleaseInstaller.ps1`: `New-ReleaseZip.ps1` の publish 結果（zip の中身と同じファイル）を入力に、`ISCC.exe` で setup.exe を作る。作った setup.exe のパスを出力する。失敗したら例外で止まる。
+- `scripts/New-ReleaseInstaller.ps1`: `New-ReleaseZip.ps1` が zip に詰める前にそろえたフォルダ（`<OutputDirectory>\stage`。exe と 3 つのライセンスの表示が入っている。`publish` フォルダにはライセンスの表示が無いので使わない）を入力に、`ISCC.exe` で setup.exe を作る。作った setup.exe のパスを出力する。失敗したら例外で止まる。
 - `release.yml`: zip の段の後に「setup.exe を作る」「setup.exe の SHA256 を作る」を足し、下書きの Release に zip・setup.exe と、それぞれの `.sha256` の 4 つを付ける。setup.exe を作れなければ Release を作らない。
 - 出力の名前: `AutoSwitchForInzone-<版>-win-x64-setup.exe`。
 
@@ -90,11 +90,11 @@ PC に詳しくない一般の人でも「落として、ダブルクリック�
 ### zip 版から移る人
 
 - setup.exe で入れれば（自動起動を ON のまま進めれば）Run キーは新しい場所を指す。設定とログは同じフォルダなのでそのまま使われる。
-- 古い exe のフォルダはインストーラは触らない。README に「トレイメニューで古いほうを終了してから setup.exe を実行し、終わったら古いフォルダを消す」と書く。zip 版が起動中だと Mutex が同じなので、インストーラが終了を求める。
+- 古い exe のフォルダはインストーラは触らない。README に「トレイメニューで古いほうを終了してから setup.exe を実行し、終わったら古い exe と、いっしょに展開したライセンスの表示のファイルを消す」と書く。**古いフォルダを丸ごと消せとは書かない**。zip を `%LOCALAPPDATA%\AutoSwitchForInzone` の直下に展開した人がフォルダごと消すと、引き継ぐはずの設定とログまで消えるため。フォルダを消してよいのは、それが `%LOCALAPPDATA%\AutoSwitchForInzone` 自身ではないとき（例: 展開先の例の `bin\`）だけ、と書く。zip 版が起動中だと Mutex が同じなので、インストーラが終了を求める。
 
 ### SmartScreen
 
-- setup.exe は署名しないので、ダウンロードして開くと「Windows によって PC が保護されました」が出る。README に「詳細情報 → 実行」を、zip と同じように書く。インストールされた exe には Mark of the Web が付かないので、起動時には出ない（実機で確かめる）。
+- setup.exe は署名しないので、ダウンロードして開くと「Windows によって PC が保護されました」が出ることがある（ファイルの評判、ダウンロードのしかた、Windows のセキュリティ設定で変わる）。README には、出たときの「詳細情報 → 実行」を zip と同じように書く。インストールされた exe には Mark of the Web が付かない見込みなので、起動時には出ないと見ているが、保証はしない（実機で記録する）。
 
 ### ドキュメント
 
@@ -112,7 +112,7 @@ PC に詳しくない一般の人でも「落として、ダブルクリック�
 - zip 版からの移行: Run キーが新しい場所を指すようになる。
 - アンインストール: 「いいえ」で設定とログが残る。「はい」で `config.json` と `logs\` が消える。`%LOCALAPPDATA%\AutoSwitchForInzone\bin` に別の exe があるときは、それは残る（フォルダも残る）。どちらでも exe・ショートカット・Run キーの値が消える。
 - 英語の表示言語（できれば）: 画面と独自の文言が英語になる。
-- SmartScreen: setup.exe では出る。「詳細情報 → 実行」で進める。インストール後の exe では出ない。
+- SmartScreen: 出るか出ないかは合否の条件にしない（評判、ダウンロードのしかた、Windows のセキュリティ設定で変わる）。setup.exe とインストール後の exe のそれぞれで、出たか、「詳細情報 → 実行」で進めたかを、ダウンロードのしかた（ブラウザ・`gh` など）とあわせて記録する。
 
 ## Builder に任せること
 
