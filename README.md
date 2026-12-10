@@ -31,7 +31,7 @@ The app shows no notifications. Everything, including errors, is recorded only i
 
 - Windows 11 (x64)
 - The USB dongle of the INZONE Buds plugged in
-- No .NET is needed to use the release zip. You need the **.NET 10 SDK** only to [build from source](#build-from-source)
+- No .NET is needed to use the installer (setup.exe) or the zip. You need the **.NET 10 SDK** only to [build from source](#build-from-source)
 
 It has been verified only on the author's setup (Japanese Windows 11, INZONE Buds WF-G700N, with INZONE Hub both running and closed).
 
@@ -41,34 +41,52 @@ The window and the log follow the Windows display language: Japanese if the disp
 
 ## Install
 
-1. Download `AutoSwitchForInzone-<version>-win-x64.zip` from [Releases](https://github.com/rurute/autoswitch-for-inzone/releases).
-2. (Optional) Right-click the zip, open **Properties**, and check **Unblock** if it is shown. This avoids the [SmartScreen warning](#smartscreen-warning).
-3. Extract the zip to any folder you like (for example `%LOCALAPPDATA%\AutoSwitchForInzone\bin`).
-4. Start `AutoSwitch.App.exe`. It is one self-contained file, so nothing else needs to be installed. No administrator rights are needed.
+1. Download `AutoSwitchForInzone-<version>-win-x64-setup.exe` from [Releases](https://github.com/rurute/autoswitch-for-inzone/releases).
+2. Open the downloaded setup.exe. If Windows shows "Windows protected your PC", see [SmartScreen warning](#smartscreen-warning).
+3. Read the license, choose **I accept the agreement**, and click **Next**.
+4. Check that **Start at Windows logon** is checked, and click **Install**.
+5. On the last page, leave **Launch AutoSwitch for INZONE** checked and click **Finish**.
 
-The zip also holds `LICENSE` and the .NET license notices.
+No administrator rights are needed. The app goes into `%LOCALAPPDATA%\Programs\AutoSwitchForInzone`, and "AutoSwitch for INZONE" appears in the Start menu.
 
 The first time you start the app:
 
 1. **The settings window opens automatically.** The playback devices are empty in a new `config.json`, so the app does not switch until you choose them. Candidates are already selected for you: for "When Buds connect", a device whose name contains `INZONE Buds` (a name containing `Game` is preferred); for "When Buds disconnect", the current default playback device (unless that is the Buds). Check them and click **Save**. If you cancel, the window does not open again until the next start.
-2. **Right-click the tray icon and choose "Start at Windows logon"** to turn it on. Starting the app does not register it automatically.
+2. If you cleared **Start at Windows logon** during installation, you can turn it on later: right-click the tray icon and choose "Start at Windows logon".
 
 After you click Save, the app **switches right away to match the current state** (within a few seconds, as long as the dongle can be read). You do not need to reconnect the Buds. Editing `config.json` by hand does not trigger this.
 
-The settings and logs are kept in `%LOCALAPPDATA%\AutoSwitchForInzone`, wherever the exe is.
-"Start at Windows logon" registers the path of the exe that is running. If you move the folder later, follow "exe を別のフォルダへ移すとき" in [the operations guide](docs/operations-minimal-csharp.md) (Japanese).
+The settings and logs are kept in `%LOCALAPPDATA%\AutoSwitchForInzone` (a different folder from the app).
 
 ### SmartScreen warning
 
-The exe is not code-signed, so Windows may show "Windows protected your PC". Click **More info**, then **Run anyway**. If you unblock the zip in its Properties before extracting it, the warning does not appear.
+The setup.exe and the exe are not code-signed, so Windows may show "Windows protected your PC" (whether it appears depends on the file's reputation, how you downloaded it, and your Windows settings). If it appears, click **More info**, then **Run anyway**.
 
-To check that the download is intact, compare the hash of the zip with the `.sha256` file attached to the same Release (the comparison is case-insensitive):
+To check that the download is intact, compare the hash of the setup.exe or the zip with the `.sha256` file attached to the same Release (the comparison is case-insensitive):
 
 ```powershell
-Get-FileHash .\AutoSwitchForInzone-<version>-win-x64.zip -Algorithm SHA256
+Get-FileHash .\AutoSwitchForInzone-<version>-win-x64-setup.exe -Algorithm SHA256
 ```
 
+### Use without installing (zip)
+
+You can also use the app without the installer, from any folder you like.
+
+1. Download `AutoSwitchForInzone-<version>-win-x64.zip` from [Releases](https://github.com/rurute/autoswitch-for-inzone/releases).
+2. (Optional) Right-click the zip, open **Properties**, and check **Unblock** if it is shown. This avoids the SmartScreen warning (unblocking after extracting has no effect on the extracted exe).
+3. Extract the zip to any folder you like (for example `%LOCALAPPDATA%\AutoSwitchForInzone\bin`).
+4. Start `AutoSwitch.App.exe`. It is one self-contained file, so nothing else needs to be installed. No administrator rights are needed.
+5. To start it at logon, right-click the tray icon and choose "Start at Windows logon". Starting the app does not register it automatically.
+
+The zip also holds `LICENSE` and the .NET license notices.
+
+"Start at Windows logon" registers the path of the exe that is running. If you move the folder later, follow "exe を別のフォルダへ移すとき" in [the operations guide](docs/operations-minimal-csharp.md) (Japanese).
+
 ### Update
+
+**If you used the installer**: run the setup.exe of the new version. If the app is running, Setup asks you to exit it: choose "Exit" in the tray menu, then click **OK**. The settings and logs stay as they are.
+
+**If you use the zip**:
 
 1. Choose "Exit" in the tray menu.
 2. Replace `AutoSwitch.App.exe` with the new one.
@@ -91,6 +109,12 @@ This copies the result of `dotnet publish` to `%LOCALAPPDATA%\AutoSwitchForInzon
 It is safe to run repeatedly and does not touch `config.json` or the logs. It stops with an error while the app is running, so quit the app from the tray menu (**Exit**) first.
 
 ## Uninstall
+
+**If you used the installer**: in Windows **Settings** > **Apps** > **Installed apps**, uninstall "AutoSwitch for INZONE". If the app is running, you are asked to exit it. The app and its start-at-logon registration are removed.
+
+During uninstallation you are asked "Also delete the settings and logs (%LOCALAPPDATA%\AutoSwitchForInzone)?". **Yes** deletes `config.json` and the `logs` folder. **No** (the default) keeps them, so a reinstall picks them up. Anything else in that folder (for example `bin`) is kept, and so is the folder.
+
+**If you use the zip**:
 
 1. Clear the check mark of "Start at Windows logon" in the tray menu
 2. Choose "Exit" in the tray menu

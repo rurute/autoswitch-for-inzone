@@ -1,7 +1,7 @@
 name: Release
 
-# v* のタグを push したら、Native AOT の exe を詰めた zip と SHA256 を作り、
-# GitHub の Release を「下書き」で作る（Issue #3）。公開はしない。
+# v* のタグを push したら、Native AOT の exe を詰めた zip と、ユーザー単位のインストーラ（setup.exe）と、
+# それぞれの SHA256 を作り、GitHub の Release を「下書き」で作る（Issue #3）。公開はしない。
 # タグの打ち方と、下書きの確かめ方・公開のしかたは docs/release.md を見ること。
 
 on:
@@ -56,23 +56,54 @@ jobs:
           Copy-Item -LiteralPath $zip -Destination .
           Write-Host "zip: $(Split-Path -Leaf $zip)"
 
-      # 6: SHA256（<小文字の 16 進> *<ファイル名>、LF 1 つ、BOM なし）
+      # 6: setup.exe（scripts/New-ReleaseInstaller.ps1）。zip と同じ stage の 4 つのファイルを Inno Setup 6 で包む。
+      # Inno Setup はランナーに入っていなければ、公式の配布物を版と SHA256 を固定して入れる
+      # （6.7.3。SHA256 は winget のマニフェスト JRSoftware.InnoSetup 6.7.3 の値と同じ）
+      - name: Install Inno Setup
+        run: |
+          $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
+          if (Test-Path -LiteralPath $iscc) {
+            Write-Host "Inno Setup: already installed ($iscc)"
+          } else {
+            $url = 'https://github.com/jrsoftware/issrc/releases/download/is-6_7_3/innosetup-6.7.3.exe'
+            $sha256 = '9c73c3bae7ed48d44112a0f48e66742c00090bdb5bef71d9d3c056c66e97b732'
+            $installer = Join-Path $env:RUNNER_TEMP 'innosetup-6.7.3.exe'
+            Invoke-WebRequest -Uri $url -OutFile $installer
+            $actual = (Get-FileHash -Algorithm SHA256 -LiteralPath $installer).Hash.ToLowerInvariant()
+            if ($actual -ne $sha256) { throw "Inno Setup の配布物の SHA256 が違う: $actual" }
+            $p = Start-Process -FilePath $installer -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-', '/ALLUSERS' -Wait -PassThru
+            if ($p.ExitCode -ne 0) { throw "Inno Setup のインストールに失敗した（終了コード $($p.ExitCode)）" }
+            if (-not (Test-Path -LiteralPath $iscc)) { throw "Inno Setup を入れたが ISCC.exe が無い: $iscc" }
+            Write-Host "Inno Setup: installed 6.7.3 ($iscc)"
+          }
+
+      - name: Create installer
+        run: |
+          $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
+          $setup = & ./scripts/New-ReleaseInstaller.ps1 -Version '${{ steps.version.outputs.version }}' -StageDirectory release-out/stage -OutputDirectory release-out -IsccPath $iscc
+          Copy-Item -LiteralPath $setup -Destination .
+          Write-Host "setup: $(Split-Path -Leaf $setup)"
+
+      # 7: SHA256（<小文字の 16 進> *<ファイル名>、LF 1 つ、BOM なし）。zip と setup.exe のそれぞれに作る
       - name: Create SHA256
         run: |
-          $zip = "AutoSwitchForInzone-${{ steps.version.outputs.version }}-win-x64.zip"
-          $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $zip).Hash.ToLowerInvariant()
-          $path = Join-Path $PWD "$zip.sha256"
-          [IO.File]::WriteAllText($path, "$hash *$zip`n", (New-Object System.Text.UTF8Encoding($false)))
-          Write-Host "sha256: $zip.sha256 ($hash)"
+          $version = '${{ steps.version.outputs.version }}'
+          foreach ($file in "AutoSwitchForInzone-$version-win-x64.zip", "AutoSwitchForInzone-$version-win-x64-setup.exe") {
+            $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $file).Hash.ToLowerInvariant()
+            $path = Join-Path $PWD "$file.sha256"
+            [IO.File]::WriteAllText($path, "$hash *$file`n", (New-Object System.Text.UTF8Encoding($false)))
+            Write-Host "sha256: $file.sha256 ($hash)"
+          }
 
-      # 7: Release を下書きで作る（同じタグの Release が既にあれば失敗する）
+      # 8: Release を下書きで作る（同じタグの Release が既にあれば失敗する）
       - name: Create draft release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           $version = '${{ steps.version.outputs.version }}'
           $zip = "AutoSwitchForInzone-$version-win-x64.zip"
+          $setup = "AutoSwitchForInzone-$version-win-x64-setup.exe"
           gh release view $env:GITHUB_REF_NAME *> $null
           if ($LASTEXITCODE -eq 0) { throw "Release が既にある: $env:GITHUB_REF_NAME" }
-          gh release create $env:GITHUB_REF_NAME $zip "$zip.sha256" --draft --verify-tag --title "AutoSwitch for INZONE $version" --notes-file "docs/release-notes/v$version.md"
+          gh release create $env:GITHUB_REF_NAME $zip "$zip.sha256" $setup "$setup.sha256" --draft --verify-tag --title "AutoSwitch for INZONE $version" --notes-file "docs/release-notes/v$version.md"
           if ($LASTEXITCODE -ne 0) { throw "Release の作成に失敗した" }

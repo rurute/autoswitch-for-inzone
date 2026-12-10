@@ -32,40 +32,58 @@ Buds をケースへ戻してふたを閉じる → 既定の再生デバイス 
 
 - Windows 11（x64）
 - INZONE Buds の USB ドングルを挿していること
-- 配布する zip を使うなら、.NET は要らない。**.NET 10 SDK** が要るのは、[ソースからビルドする](#ソースからビルドする)ときだけ
+- インストーラ（setup.exe）か zip を使うなら、.NET は要らない。**.NET 10 SDK** が要るのは、[ソースからビルドする](#ソースからビルドする)ときだけ
 
 動作を確認しているのは、作者の環境（日本語版 Windows 11、INZONE Buds WF-G700N。INZONE Hub は起動した状態と終了した状態の両方）だけである。
 
 ## インストール
 
-1. [Releases](https://github.com/rurute/autoswitch-for-inzone/releases) から `AutoSwitchForInzone-<版>-win-x64.zip` をダウンロードする。
-2. （任意）zip を右クリックして「プロパティ」を開き、「許可する」が出ていればチェックを付ける。[SmartScreen の警告](#smartscreen-の警告)を避けられる。
-3. 好きなフォルダ（例: `%LOCALAPPDATA%\AutoSwitchForInzone\bin`）に展開する。
-4. `AutoSwitch.App.exe` を起動する。1 つで動く exe なので、ほかに入れるものはない。管理者権限は不要。
+1. [Releases](https://github.com/rurute/autoswitch-for-inzone/releases) から `AutoSwitchForInzone-<版>-win-x64-setup.exe` をダウンロードする。
+2. ダウンロードした setup.exe を開く。「Windows によって PC が保護されました」と出たら、[SmartScreen の警告](#smartscreen-の警告)を見る。
+3. ライセンスを読んで「同意する」を選び、「次へ」を押す。
+4. 「Windows ログオン時に自動起動する」にチェックが付いていることを確かめて、「インストール」を押す。
+5. 完了の画面で「AutoSwitch for INZONE を実行する」にチェックが付いたまま「完了」を押す。
 
-zip には `LICENSE` と .NET のライセンス表示も入っている。
+管理者権限は要らない。アプリは `%LOCALAPPDATA%\Programs\AutoSwitchForInzone` に入り、スタートメニューに「AutoSwitch for INZONE」が出る。
 
 初めて起動したときは、次のようになる。
 
 1. **切り替え先のデバイスを選んで保存する。** 設定画面が自動で開く。接続時・切断時の再生デバイスの候補があらかじめ選んである（接続時は名前に `INZONE Buds` を含むもの。`Game` を含むものを優先する。切断時はいまの既定の再生デバイス。ただし Buds ならそのデバイスは選ばない）。確かめて「保存」を押す。あとから変えるときは「設定(&S)...」を開く
-2. **トレイアイコンを右クリックして「Windows ログオン時の自動起動(&A)」を選び、チェックを付ける。** 起動では自動登録されない
+2. インストールのときに「Windows ログオン時に自動起動する」のチェックを外したなら、あとからトレイアイコンを右クリックして「Windows ログオン時の自動起動(&A)」を選べば、チェックを付けられる
 
 「保存」を押すと、**いまの状態に合わせてすぐ切り替える**（ドングルが読めれば数秒以内）。Buds をつなぎ直す必要はない。`config.json` を手で書き換えたときは、この動きはしない。
 
-設定とログは、exe をどこに置いても `%LOCALAPPDATA%\AutoSwitchForInzone` に残る。
-自動起動は、動いている exe のパスを登録する。あとでフォルダを動かすときは、[運用手順](docs/operations-minimal-csharp.md)の「exe を別のフォルダへ移すとき」に従う。
+設定とログは `%LOCALAPPDATA%\AutoSwitchForInzone` に置かれる（アプリの場所とは別のフォルダ）。
 
 ### SmartScreen の警告
 
-exe には署名していないので、「Windows によって PC が保護されました」と出ることがある。「詳細情報」を押してから「実行」を押す。展開する前に、zip のプロパティで「許可する」にしておけば出ない。
+setup.exe と exe には署名していないので、「Windows によって PC が保護されました」と出ることがある（ファイルの評判やダウンロードのしかた、Windows の設定によって、出ないこともある）。出たときは「詳細情報」を押してから「実行」を押す。
 
-ダウンロードが壊れていないかは、zip のハッシュを、同じ Release に付いている `.sha256` と比べて確かめる（大文字・小文字は区別しない）。
+ダウンロードが壊れていないかは、setup.exe や zip のハッシュを、同じ Release に付いている `.sha256` と比べて確かめる（大文字・小文字は区別しない）。
 
 ```powershell
-Get-FileHash .\AutoSwitchForInzone-<版>-win-x64.zip -Algorithm SHA256
+Get-FileHash .\AutoSwitchForInzone-<版>-win-x64-setup.exe -Algorithm SHA256
 ```
 
+### インストールしないで使う（zip）
+
+インストーラを使わずに、好きなフォルダに置いて使うこともできる。
+
+1. [Releases](https://github.com/rurute/autoswitch-for-inzone/releases) から `AutoSwitchForInzone-<版>-win-x64.zip` をダウンロードする。
+2. （任意）zip を右クリックして「プロパティ」を開き、「許可する」が出ていればチェックを付ける。SmartScreen の警告を避けられる（展開してから許可しても、展開済みの exe には効かない）。
+3. 好きなフォルダ（例: `%LOCALAPPDATA%\AutoSwitchForInzone\bin`）に展開する。
+4. `AutoSwitch.App.exe` を起動する。1 つで動く exe なので、ほかに入れるものはない。管理者権限は不要。
+5. 自動起動は、トレイアイコンを右クリックして「Windows ログオン時の自動起動(&A)」を選び、チェックを付ける。起動では自動登録されない。
+
+zip には `LICENSE` と .NET のライセンス表示も入っている。
+
+自動起動は、動いている exe のパスを登録する。あとでフォルダを動かすときは、[運用手順](docs/operations-minimal-csharp.md)の「exe を別のフォルダへ移すとき」に従う。
+
 ### 新しい版へ上げる
+
+**インストーラで入れたとき**: 新しい版の setup.exe を実行する。アプリが起動していれば終了を求められるので、トレイメニューで「終了(&X)」を選んでから「OK」を押す。設定とログはそのまま残る。
+
+**zip で使っているとき**:
 
 1. トレイメニューで「終了(&X)」を選ぶ。
 2. `AutoSwitch.App.exe` を新しいものに置き換える。
@@ -88,6 +106,12 @@ Start-Process "$env:LOCALAPPDATA\AutoSwitchForInzone\bin\AutoSwitch.App.exe"
 何度実行しても安全で、`config.json` とログには触らない。アプリが動いている間はエラーで止まるので、先にトレイの「終了」で終わらせる。
 
 ## アンインストール
+
+**インストーラで入れたとき**: Windows の「設定」→「アプリ」→「インストールされているアプリ」で「AutoSwitch for INZONE」をアンインストールする。アプリが起動していれば終了を求められる。アプリと自動起動の登録が消える。
+
+途中で「設定とログ（%LOCALAPPDATA%\AutoSwitchForInzone）も削除しますか？」と聞かれる。「はい」なら `config.json` と `logs` フォルダを消す。「いいえ」（既定）なら残す（入れ直したときにそのまま使える）。同じフォルダにほかのもの（たとえば `bin`）があれば、それとフォルダは残す。
+
+**zip で使っているとき**:
 
 1. トレイメニューで自動起動のチェックを外す
 2. トレイメニューの「終了(&X)」を選ぶ
