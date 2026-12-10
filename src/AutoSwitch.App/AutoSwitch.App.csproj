@@ -26,6 +26,8 @@
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="AutoSwitch.App.Tests" />
+    <!-- app.ico を書き出す開発用のコンソール（IconFile・TrayIcons を使う） -->
+    <InternalsVisibleTo Include="IconGen" />
   </ItemGroup>
   <ItemGroup>
     <!-- 文言は Strings.resx（英語・基本）と Strings.ja.resx（日本語）に置く。型付きクラス Strings は MSBuild が生成する -->
