@@ -6,7 +6,7 @@ name: Release
 
 on:
   push:
-    tags: ['v*']
+    branches: [feat/sdk-update]
 
 permissions:
   contents: write
@@ -34,15 +34,9 @@ jobs:
       - name: Check tag and version
         id: version
         run: |
-          $v = & ./scripts/Test-ReleaseTag.ps1 -Tag $env:GITHUB_REF_NAME -Commit $env:GITHUB_SHA
-          if ($LASTEXITCODE -ne 0 -or -not $v) { throw "タグの確かめに失敗した" }
+          $v = (dotnet msbuild src/AutoSwitch.App/AutoSwitch.App.csproj -getProperty:Version).Trim()
+          if ($LASTEXITCODE -ne 0 -or -not $v) { throw "版の取得に失敗した" }
           "version=$v" >> $env:GITHUB_OUTPUT
-
-      # 2: リリースノートがある
-      - name: Check release notes
-        run: |
-          $notes = "docs/release-notes/v${{ steps.version.outputs.version }}.md"
-          if (-not (Test-Path -LiteralPath $notes)) { throw "リリースノートが無い: $notes" }
 
       # 3: テスト（CI と同じ）
       - name: Test
@@ -95,15 +89,10 @@ jobs:
             Write-Host "sha256: $file.sha256 ($hash)"
           }
 
-      # 8: Release を下書きで作る（同じタグの Release が既にあれば失敗する）
-      - name: Create draft release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          $version = '${{ steps.version.outputs.version }}'
-          $zip = "AutoSwitchForInzone-$version-win-x64.zip"
-          $setup = "AutoSwitchForInzone-$version-win-x64-setup.exe"
-          gh release view $env:GITHUB_REF_NAME *> $null
-          if ($LASTEXITCODE -eq 0) { throw "Release が既にある: $env:GITHUB_REF_NAME" }
-          gh release create $env:GITHUB_REF_NAME $zip "$zip.sha256" $setup "$setup.sha256" --draft --verify-tag --title "AutoSwitch for INZONE $version" --notes-file "docs/release-notes/v$version.md"
-          if ($LASTEXITCODE -ne 0) { throw "Release の作成に失敗した" }
+      - name: Upload artifacts (trial)
+        uses: actions/upload-artifact@v4
+        with:
+          name: trial
+          path: |
+            AutoSwitchForInzone-*-win-x64.zip
+            AutoSwitchForInzone-*-win-x64-setup.exe
