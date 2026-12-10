@@ -112,6 +112,21 @@ begin
   end;
 end;
 
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+begin
+  Result := '';
+  // AppMutex は起動したときにしか確かめない。ウィザードを開いている間にアプリが起動されると、
+  // exe を置き換えられずに「中止・再試行・無視」が出て、「無視」で古い exe が残る。置き換える直前にもう一度確かめる
+  while CheckForMutexes('Local\AutoSwitchForInzone.SingleInstance') do
+  begin
+    if SuppressibleMsgBox(SetupMessage(msgSetupAppRunningError), mbError, MB_OKCANCEL, IDCANCEL) = IDCANCEL then
+    begin
+      Result := SetupMessage(msgSetupAppRunningError);
+      Exit;
+    end;
+  end;
+end;
+
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
   // OFF で進めたら、古いパスを指したまま残さないよう値を消す
