@@ -60,3 +60,4 @@ Codex（read-only、MCP サーバ 0 件、起動ログ clean）。
 
 - 直した D: なし。S / H: なし。
 - 残る限界: レビュアは試しの run のログ、作者の PC の SDK、brainstorming の会話そのものを見ていない（HUMAN の決定は Claude Code が列挙したもので、漏れがありうる）。実装では、比べるランタイムの版が実際の publish のものであることを示す必要がある。
+- HUMAN の工程承認: 「承認」（2026-12-10、HEAD `9e56e1b`）。
