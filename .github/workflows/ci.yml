@@ -26,3 +26,8 @@ jobs:
 
       - name: Test
         run: dotnet test --solution AutoSwitchForInzone.sln -c Release
+
+      # リリースで exe のランタイムが最新かを確かめるスクリプトのテスト（Issue #16）。ネットワークに出ない
+      - name: Test release scripts
+        shell: pwsh
+        run: ./scripts/tests/Test-RuntimeIsLatest.Tests.ps1
