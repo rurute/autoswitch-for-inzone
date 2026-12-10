@@ -6,7 +6,8 @@
   1. src/AutoSwitch.App を -r win-x64 -p:PublishAot=true で publish する。AOT・trim の警告が 1 件でもあれば失敗する。
   2. 結果が AutoSwitch.App.exe 1 つだけ（pdb と、言語ごとの *.resources.dll は数えない）であることと、exe に app.manifest
      （コモンコントロール v6・DPI の扱い）、GC の設定（System.GC.Concurrent）、日本語の文言、アプリのアイコン（app.ico）が
-     入っていることを確かめる。
+     入っていることを確かめる。exe に入った .NET ランタイム（この publish の restore の記録にある Native AOT のランタイムパック）が、
+     その系列で Microsoft が公開している最新の版より古くないことを確かめる（Test-RuntimeIsLatest.ps1。確かめられなければ止まる）。
      起動するプロジェクト自身の ja\*.resources.dll は、ILCompiler が exe に取り込んだうえで publish の結果にも写される
      （SDK の Microsoft.NETCore.Native.Publish.targets の IntermediateSatelliteAssembliesWithTargetPath）。exe だけで足りるので zip には入れない。
   3. exe、LICENSE、.NET の表示（そのビルドで使ったパックの LICENSE.TXT と THIRD-PARTY-NOTICES.TXT）を、
@@ -47,8 +48,9 @@ foreach ($dir in $publishDir, $stageDir) {
 New-Item -ItemType Directory -Path $publishDir, $stageDir -Force | Out-Null
 
 # --- 1) publish（Native AOT） -------------------------------------------------
-$project = Join-Path $root 'src\AutoSwitch.App\AutoSwitch.App.csproj'
-& dotnet publish $project -c Release -r win-x64 -p:PublishAot=true --output $publishDir 2>&1 | Tee-Object -FilePath $logPath | Out-Host
+# App の csproj のパス。$project は下の日本語の文言の確かめのループで別の名前に書き換わるので、こちらを使う
+$appProject = Join-Path $root 'src\AutoSwitch.App\AutoSwitch.App.csproj'
+& dotnet publish $appProject -c Release -r win-x64 -p:PublishAot=true --output $publishDir 2>&1 | Tee-Object -FilePath $logPath | Out-Host
 if ($LASTEXITCODE -ne 0) {
     throw "publish に失敗した（終了コード $LASTEXITCODE）"
 }
@@ -138,6 +140,26 @@ finally {
     [void][AutoSwitchRelease.IconCheck]::FreeLibrary($module)
 }
 Write-Host 'icon: OK'
+
+# exe に入った .NET ランタイムが、その系列の最新の修正版より古くないか（Issue #16）。古ければ、または確かめられなければ止まる。
+# 版は、この publish の restore の記録（project.assets.json）から取る。場所は publish と同じ設定で MSBuild に聞く
+# （UNC からのビルドでは Directory.Build.props が出力を %LOCALAPPDATA%\AutoSwitchForInzone-build へ移すので、決め打ちにしない）。
+# NuGet は入力が変わらなければ記録を書き直さないが、そのときも記録はこの publish の入力に対応している
+$assetsPath = (& dotnet msbuild $appProject -getProperty:ProjectAssetsFile -p:Configuration=Release -p:RuntimeIdentifier=win-x64 -p:PublishAot=true | Out-String).Trim()
+if ($LASTEXITCODE -ne 0 -or -not $assetsPath) {
+    throw "restore の記録（ProjectAssetsFile）の場所を MSBuild から取れない（終了コード $LASTEXITCODE）"
+}
+Write-Host "assets: $assetsPath"
+$runtimeVersion = & (Join-Path $PSScriptRoot 'Get-PublishedRuntimeVersion.ps1') -AssetsPath $assetsPath
+Write-Host "runtime pack: $runtimeVersion"
+[xml]$appCsproj = Get-Content -LiteralPath $appProject -Encoding UTF8
+$targetFramework = @($appCsproj.Project.PropertyGroup | ForEach-Object { $_.SelectSingleNode('TargetFramework') } | Where-Object { $_ })[0].InnerText
+if ($targetFramework -notmatch '^net(\d+\.\d+)') {
+    throw "App の TargetFramework '$targetFramework' から .NET の系列を読めない"
+}
+$channel = $Matches[1]
+Write-Host "runtime channel: $channel"
+& (Join-Path $PSScriptRoot 'Test-RuntimeIsLatest.ps1') -RuntimeVersion $runtimeVersion -Channel $channel
 
 # --- 3) .NET の表示 -----------------------------------------------------------
 # そのビルドで復元したパックから取る。AOT のときは、どのパックにライセンスがあるかを順に探す

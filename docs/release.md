@@ -41,7 +41,7 @@
 | 1 | 版の確かめ | タグ名から `v` を外したものが `Directory.Build.props` の `<Version>` と一致しない |
 | 2 | リリースノートの確かめ | `docs/release-notes/v<版>.md` が無い |
 | 3 | テスト | `dotnet test` が失敗する |
-| 4 | publish | publish が失敗する。AOT・trim の警告が 1 件でもある。結果が `AutoSwitch.App.exe` 1 つだけではない（pdb と `*.resources.dll` は数えない）。exe に app.manifest か日本語の文言か app.ico のアイコンが入っていない |
+| 4 | publish | publish が失敗する。AOT・trim の警告が 1 件でもある。結果が `AutoSwitch.App.exe` 1 つだけではない（pdb と `*.resources.dll` は数えない）。exe に app.manifest か日本語の文言か app.ico のアイコンが入っていない。exe に入った .NET ランタイムが、Microsoft が公開しているその系列の最新の版より古い（ログの `runtime pack:`。最新の版を取得できないときも止まる）。古い版に既知の脆弱性があれば、NuGet の監査（NU1903）で restore の時点で止まることもある |
 | 5 | zip | .NET の表示（AOT のランタイムパックの `LICENSE.TXT` と `THIRD-PARTY-NOTICES.TXT`）が見つからない |
 | 6 | setup.exe | Inno Setup を入れられない（配布物の SHA256 が違う、インストールに失敗する）。stage に 4 つのファイルがそろっていない。`ISCC.exe` が失敗する。setup.exe ができていない |
 | 7 | SHA256 | （通常は止まらない。zip か setup.exe ができていなければ失敗する） |
@@ -78,6 +78,7 @@
    ```
 
 5. 原因を直す。`main` に入れる必要がある直しは、PR を作ってマージする（タグのコミットは `origin/main` に含まれていなければならない）。
+   ランタイムが古くて止まったときは、`global.json` の `sdk.version` を、その系列の最新の SDK（[.NET のダウンロード](https://dotnet.microsoft.com/download/dotnet) か、release metadata の `latest-sdk`）に上げる PR を作る。
 6. `main` を最新にして、手順 3 から打ち直す。
 
 公開済みの Release を消すと、落とした人のリンクが切れる。公開してから見つかった問題は、タグを消さず、版を上げて出し直すほうがよい。
