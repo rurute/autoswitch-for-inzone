@@ -273,6 +273,9 @@ The release exe is published with Native AOT by `scripts\New-ReleaseZip.ps1 -Ver
 | `src/AutoSwitch.App` | Tray residency, settings window, start at logon, and the taskbar battery display |
 | `tools/AudioSmoke` | A tool for hardware checks (lists devices, and so on) |
 | `tools/DongleSmoke` | A tool for hardware checks (queries the dongle and prints the result; does not switch) |
+| `tools/IconGen` | Writes the app icon `src\AutoSwitch.App\app.ico` from the tray's "connected" drawing |
+
+If you change the icon drawing (`TrayIcons`), regenerate `app.ico` with `dotnet run --project tools\IconGen` and commit it. `IconFileTests` fails if you forget.
 
 For design details, see `docs/superpowers/specs/` (Japanese).
 

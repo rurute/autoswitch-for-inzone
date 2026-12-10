@@ -18,5 +18,7 @@
   <ItemGroup>
     <!-- テストは日本語のカルチャで走らせる（xunit.runner.json の culture） -->
     <Content Include="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
+    <!-- commit した app.ico が描画と一致するかを確かめる（IconFileTests） -->
+    <None Include="..\..\src\AutoSwitch.App\app.ico" Link="app.ico" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

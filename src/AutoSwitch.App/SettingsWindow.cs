@@ -68,6 +68,7 @@ internal sealed class SettingsWindow : Win32Window
                 W.WS_EX_DLGMODALFRAME | W.WS_EX_CONTROLPARENT | W.WS_EX_APPWINDOW,
                 0, 0, 100, 100, 0,
                 W.GetSysColorBrush(W.COLOR_BTNFACE));
+            AppIcon.Apply(Handle);
 
             // 作る順番がそのまま Tab の順番になる
             var notices = model.Notices.ToList();

@@ -5,7 +5,8 @@
 .DESCRIPTION
   1. src/AutoSwitch.App を -r win-x64 -p:PublishAot=true で publish する。AOT・trim の警告が 1 件でもあれば失敗する。
   2. 結果が AutoSwitch.App.exe 1 つだけ（pdb と、言語ごとの *.resources.dll は数えない）であることと、exe に app.manifest
-     （コモンコントロール v6・DPI の扱い）、GC の設定（System.GC.Concurrent）、日本語の文言が入っていることを確かめる。
+     （コモンコントロール v6・DPI の扱い）、GC の設定（System.GC.Concurrent）、日本語の文言、アプリのアイコン（app.ico）が
+     入っていることを確かめる。
      起動するプロジェクト自身の ja\*.resources.dll は、ILCompiler が exe に取り込んだうえで publish の結果にも写される
      （SDK の Microsoft.NETCore.Native.Publish.targets の IntermediateSatelliteAssembliesWithTargetPath）。exe だけで足りるので zip には入れない。
   3. exe、LICENSE、.NET の表示（そのビルドで使ったパックの LICENSE.TXT と THIRD-PARTY-NOTICES.TXT）を、
@@ -105,6 +106,38 @@ foreach ($project in 'AutoSwitch.App', 'AutoSwitch.Core', 'AutoSwitch.Hid') {
     }
 }
 Write-Host 'ja resources: OK'
+
+# アプリのアイコン（app.ico、ApplicationIcon）が exe のリソースに入っているか。リソースの API で読み込んで確かめる
+# （ID は AppIcon.ResourceId と同じ 32512。入っていないと、エクスプローラー・スタートメニュー・設定画面でアイコンが出ない）
+Add-Type -Namespace AutoSwitchRelease -Name IconCheck -MemberDefinition @'
+[DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
+public static extern IntPtr LoadLibraryExW(string fileName, IntPtr file, uint flags);
+[DllImport("kernel32.dll")]
+public static extern bool FreeLibrary(IntPtr module);
+[DllImport("user32.dll", SetLastError = true)]
+public static extern IntPtr LoadImageW(IntPtr instance, IntPtr name, uint type, int width, int height, uint flags);
+[DllImport("user32.dll")]
+public static extern bool DestroyIcon(IntPtr icon);
+'@
+# LOAD_LIBRARY_AS_DATAFILE | LOAD_LIBRARY_AS_IMAGE_RESOURCE
+$module = [AutoSwitchRelease.IconCheck]::LoadLibraryExW($exe.FullName, [IntPtr]::Zero, 0x22)
+if ($module -eq [IntPtr]::Zero) {
+    throw "exe をリソースとして開けない（$($exe.FullName)）"
+}
+try {
+    foreach ($size in 16, 32, 256) {
+        # IMAGE_ICON = 1
+        $icon = [AutoSwitchRelease.IconCheck]::LoadImageW($module, [IntPtr]32512, 1, $size, $size, 0)
+        if ($icon -eq [IntPtr]::Zero) {
+            throw "exe に app.ico のアイコンが入っていない（ID 32512、$size px）"
+        }
+        [void][AutoSwitchRelease.IconCheck]::DestroyIcon($icon)
+    }
+}
+finally {
+    [void][AutoSwitchRelease.IconCheck]::FreeLibrary($module)
+}
+Write-Host 'icon: OK'
 
 # --- 3) .NET の表示 -----------------------------------------------------------
 # そのビルドで復元したパックから取る。AOT のときは、どのパックにライセンスがあるかを順に探す

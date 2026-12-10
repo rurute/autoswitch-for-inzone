@@ -262,6 +262,9 @@ gh run download -R rurute/autoswitch-for-inzone -D <展開先>
 | `src/AutoSwitch.App` | トレイ常駐・設定画面・自動起動・タスクバーの残量表示 |
 | `tools/AudioSmoke` | 実機確認用のツール（デバイス一覧の表示など） |
 | `tools/DongleSmoke` | 実機確認用のツール（ドングルに問い合わせて結果を表示する。切り替えはしない） |
+| `tools/IconGen` | アプリのアイコン `src\AutoSwitch.App\app.ico` を、トレイの「接続中」の描画から書き出すツール |
+
+アイコンの絵柄（`TrayIcons` の描画）を変えたら、`dotnet run --project tools\IconGen` で `app.ico` を作り直して commit する。作り直し忘れは `IconFileTests` が見つける。
 
 設計の詳細は `docs/superpowers/specs/` を参照。
 
