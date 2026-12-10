@@ -96,6 +96,17 @@ internal static unsafe partial class Win32
     internal const uint MB_ICONWARNING = 0x30;
     internal const uint MB_SETFOREGROUND = 0x10000;
 
+    // ウィンドウのアイコン（Issue #14）
+    internal const uint WM_SETICON = 0x0080;
+    internal const nint ICON_SMALL = 0;
+    internal const nint ICON_BIG = 1;
+    internal const uint IMAGE_ICON = 1;
+    internal const uint LR_SHARED = 0x8000;
+    internal const int SM_CXICON = 11;
+    internal const int SM_CYICON = 12;
+    internal const int SM_CXSMICON = 49;
+    internal const int SM_CYSMICON = 50;
+
     // トレイ
     internal const uint NIM_ADD = 0;
     internal const uint NIM_MODIFY = 1;
@@ -411,4 +422,18 @@ internal static unsafe partial class Win32
     [LibraryImport("shell32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     internal static partial bool Shell_NotifyIconW(uint message, in NOTIFYICONDATAW data);
+
+    // name は整数のリソース ID（MAKEINTRESOURCE）で渡す
+    [LibraryImport("user32.dll", SetLastError = true)]
+    internal static partial nint LoadImageW(nint instance, nint name, uint type, int width, int height, uint flags);
+
+    [LibraryImport("user32.dll")]
+    internal static partial int GetSystemMetrics(int index);
+
+    [LibraryImport("kernel32.dll", SetLastError = true, StringMarshalling = StringMarshalling.Utf16)]
+    internal static partial nint LoadLibraryExW(string fileName, nint file, uint flags);
+
+    [LibraryImport("kernel32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static partial bool FreeLibrary(nint module);
 }
