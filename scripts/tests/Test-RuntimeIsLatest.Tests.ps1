@@ -92,6 +92,38 @@ try {
     Assert-Throws 'NativeAOT が無い' $getVersion @{ AssetsPath = $noAot } @('Microsoft.NETCore.App.Runtime.NativeAOT.win-x64')
     Assert-Throws '範囲' $getVersion @{ AssetsPath = $range } @('[10.0.15, 10.0.16]')
     Assert-Throws 'ファイルが無い' $getVersion @{ AssetsPath = (Join-Path $work 'missing-assets.json') }
+
+    # --- Get-ReleaseBuildInfo.ps1（dotnet が要る。CI と開発の PC にはある）------------------
+    # TargetFramework は MSBuild が評価した値を使う。先に条件付きの PropertyGroup が別の TargetFramework を書いていても、
+    # 実際にビルドに使われる値（ここでは net10.0-windows）から系列を決めること
+    $buildInfo = Join-Path $scripts 'Get-ReleaseBuildInfo.ps1'
+    $projectDir = Join-Path $work 'proj'
+    New-Item -ItemType Directory -Path $projectDir | Out-Null
+    $csproj = Join-Path $projectDir 'Probe.csproj'
+    [IO.File]::WriteAllText($csproj, @'
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup Condition="'$(Configuration)' == 'NotUsed'">
+    <TargetFramework>net9.0-windows</TargetFramework>
+  </PropertyGroup>
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+  </PropertyGroup>
+</Project>
+'@, (New-Object System.Text.UTF8Encoding($false)))
+    try {
+        if (-not (Test-Path -LiteralPath $buildInfo)) { throw "スクリプトが無い: $buildInfo" }
+        $info = & $buildInfo -ProjectPath $csproj
+        if ($info.Channel -ne '10.0') { throw "Channel が '$($info.Channel)'（期待 '10.0'）" }
+        if (-not ([IO.Path]::IsPathRooted($info.AssetsPath) -and $info.AssetsPath.EndsWith('project.assets.json'))) {
+            throw "AssetsPath が '$($info.AssetsPath)'"
+        }
+        Write-Host 'OK   系列は評価した TargetFramework から'
+    }
+    catch {
+        Write-Host "FAIL 系列は評価した TargetFramework から : $($_.Exception.Message)"
+        $script:failures++
+    }
 }
 finally {
     Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue

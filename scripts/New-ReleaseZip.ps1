@@ -142,22 +142,15 @@ finally {
 Write-Host 'icon: OK'
 
 # exe に入った .NET ランタイムが、その系列の最新の修正版より古くないか（Issue #16）。古ければ、または確かめられなければ止まる。
-# 版は、この publish の restore の記録（project.assets.json）から取る。場所は publish と同じ設定で MSBuild に聞く
+# 版は、この publish の restore の記録（project.assets.json）から取る。場所と系列（TargetFramework）は、publish と同じ設定で
+# MSBuild が評価した値を聞く（Get-ReleaseBuildInfo.ps1。csproj の XML を直接読むと、条件付きの PropertyGroup などで誤る）
 # （UNC からのビルドでは Directory.Build.props が出力を %LOCALAPPDATA%\AutoSwitchForInzone-build へ移すので、決め打ちにしない）。
 # NuGet は入力が変わらなければ記録を書き直さないが、そのときも記録はこの publish の入力に対応している
-$assetsPath = (& dotnet msbuild $appProject -getProperty:ProjectAssetsFile -p:Configuration=Release -p:RuntimeIdentifier=win-x64 -p:PublishAot=true | Out-String).Trim()
-if ($LASTEXITCODE -ne 0 -or -not $assetsPath) {
-    throw "restore の記録（ProjectAssetsFile）の場所を MSBuild から取れない（終了コード $LASTEXITCODE）"
-}
-Write-Host "assets: $assetsPath"
-$runtimeVersion = & (Join-Path $PSScriptRoot 'Get-PublishedRuntimeVersion.ps1') -AssetsPath $assetsPath
+$buildInfo = & (Join-Path $PSScriptRoot 'Get-ReleaseBuildInfo.ps1') -ProjectPath $appProject
+Write-Host "assets: $($buildInfo.AssetsPath)"
+$runtimeVersion = & (Join-Path $PSScriptRoot 'Get-PublishedRuntimeVersion.ps1') -AssetsPath $buildInfo.AssetsPath
 Write-Host "runtime pack: $runtimeVersion"
-[xml]$appCsproj = Get-Content -LiteralPath $appProject -Encoding UTF8
-$targetFramework = @($appCsproj.Project.PropertyGroup | ForEach-Object { $_.SelectSingleNode('TargetFramework') } | Where-Object { $_ })[0].InnerText
-if ($targetFramework -notmatch '^net(\d+\.\d+)') {
-    throw "App の TargetFramework '$targetFramework' から .NET の系列を読めない"
-}
-$channel = $Matches[1]
+$channel = $buildInfo.Channel
 Write-Host "runtime channel: $channel"
 & (Join-Path $PSScriptRoot 'Test-RuntimeIsLatest.ps1') -RuntimeVersion $runtimeVersion -Channel $channel
 
