@@ -44,6 +44,8 @@ UsePreviousTasks=no
 UsePreviousLanguage=no
 LanguageDetectionMethod=uilanguage
 ShowLanguageDialog=no
+; setup.exe 自身のアイコン（アプリと同じ app.ico。パスはこの .iss のフォルダから）
+SetupIconFile=..\src\AutoSwitch.App\app.ico
 UninstallDisplayIcon={app}\{#ExeName}
 UninstallDisplayName={#AppName}
 WizardStyle=modern

@@ -41,7 +41,7 @@
 | 1 | 版の確かめ | タグ名から `v` を外したものが `Directory.Build.props` の `<Version>` と一致しない |
 | 2 | リリースノートの確かめ | `docs/release-notes/v<版>.md` が無い |
 | 3 | テスト | `dotnet test` が失敗する |
-| 4 | publish | publish が失敗する。AOT・trim の警告が 1 件でもある。結果が `AutoSwitch.App.exe` 1 つだけではない（pdb と `*.resources.dll` は数えない）。exe に app.manifest か日本語の文言が入っていない |
+| 4 | publish | publish が失敗する。AOT・trim の警告が 1 件でもある。結果が `AutoSwitch.App.exe` 1 つだけではない（pdb と `*.resources.dll` は数えない）。exe に app.manifest か日本語の文言か app.ico のアイコンが入っていない |
 | 5 | zip | .NET の表示（AOT のランタイムパックの `LICENSE.TXT` と `THIRD-PARTY-NOTICES.TXT`）が見つからない |
 | 6 | setup.exe | Inno Setup を入れられない（配布物の SHA256 が違う、インストールに失敗する）。stage に 4 つのファイルがそろっていない。`ISCC.exe` が失敗する。setup.exe ができていない |
 | 7 | SHA256 | （通常は止まらない。zip か setup.exe ができていなければ失敗する） |
