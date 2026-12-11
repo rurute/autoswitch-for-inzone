@@ -13,7 +13,7 @@ internal sealed class AutoStartRegistration
     /// <summary>本番の Run キー。HKEY_CURRENT_USER からの相対パス</summary>
     public const string RunKeyPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
 
-    /// <summary>値名。旧版のスケジュールタスク名 'INZONE Auto Switch' とは別にする</summary>
+    /// <summary>Run キーの値名</summary>
     public const string ValueName = "AutoSwitchForInzone";
 
     private readonly string _exePath;
