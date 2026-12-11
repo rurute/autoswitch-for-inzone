@@ -11,7 +11,7 @@
     <NoWarn>$(NoWarn);xUnit1051</NoWarn>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="xunit.v3" Version="4.0.1" />
+    <PackageReference Include="xunit.v3" Version="4.0.4" />
   </ItemGroup>
   <ItemGroup>
     <!-- xunit.v3 は Xunit 名前空間を自動 import しない -->
