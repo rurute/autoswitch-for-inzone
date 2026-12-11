@@ -1,0 +1,19 @@
+# Monthly version updates. Each ecosystem's updates come as one grouped pull request,
+# and still have to pass the required "test" check before they can be merged.
+version: 2
+updates:
+  - package-ecosystem: nuget
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      nuget:
+        patterns: ["*"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      github-actions:
+        patterns: ["*"]
