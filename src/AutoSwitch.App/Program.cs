@@ -11,7 +11,7 @@ namespace AutoSwitch.App;
 /// </summary>
 internal static class Program
 {
-    // 新版専用。旧版 PowerShell 版との同時起動は防げない（spec §6 のとおり手順で担保する）
+    // このアプリの二重起動を防ぐ
     private const string SingleInstanceMutexName = @"Local\AutoSwitchForInzone.SingleInstance";
 
     // 致命的エラーのハンドラから使う。ロガーができる前は null

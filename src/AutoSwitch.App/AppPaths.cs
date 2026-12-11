@@ -3,7 +3,7 @@ using AutoSwitch.Core;
 namespace AutoSwitch.App;
 
 /// <summary>
-/// 新版の保存先。旧版のフォルダとは分け、spec §4 の `%LOCALAPPDATA%\AutoSwitchForInzone` に置く。
+/// 設定とログの保存先。`%LOCALAPPDATA%\AutoSwitchForInzone` に置く（spec §4）。
 /// </summary>
 internal static class AppPaths
 {
